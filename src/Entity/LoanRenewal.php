@@ -35,9 +35,9 @@ class LoanRenewal
     #[Assert\GreaterThan(propertyPath: 'previousDueOn')]
     private \DateTimeImmutable $newDueOn;
 
-    public function __construct(\DateTimeImmutable $previousDueOn, \DateTimeImmutable $newDueOn)
+    public function __construct(\DateTimeImmutable $previousDueOn, \DateTimeImmutable $newDueOn, ?\DateTimeImmutable $renewedAt = null)
     {
-        $this->renewedAt = new \DateTimeImmutable();
+        $this->renewedAt = $renewedAt ?? new \DateTimeImmutable();
         $this->previousDueOn = $previousDueOn;
         $this->newDueOn = $newDueOn;
     }
