@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum LoanStatus: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum LoanStatus: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Ongoing = 'ONGOING';
     case Returned = 'RETURNED';
     case Lost = 'LOST';

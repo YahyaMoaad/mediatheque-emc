@@ -75,6 +75,11 @@ class Loan
         $this->renewals = new ArrayCollection();
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Prêt #%d – %s (échéance %s)', $this->id, $this->copy?->getBarcode(), $this->dueOn->format('d/m/Y'));
+    }
+
     /** Calendar days late on the given day (0 if not overdue). Computed, never stored. */
     public function getDaysLate(?\DateTimeImmutable $on = null): int
     {

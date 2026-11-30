@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum ReservationStatus: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum ReservationStatus: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Pending = 'PENDING';
     case InTransit = 'IN_TRANSIT';
     case Ready = 'READY';

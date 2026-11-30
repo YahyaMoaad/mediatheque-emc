@@ -17,7 +17,7 @@
             <a class="brand" href="{{ path('app_home') }}">Médiathèques d'Agadir</a>
             <nav>
                 {% if is_granted('ROLE_LIBRARIAN') %}
-                    <a href="/admin">Back-office</a>
+                    <a href="{{ path('admin') }}">Back-office</a>
                 {% endif %}
                 {% if app.user %}
                     <span class="muted">{{ app.user.userIdentifier }}</span>

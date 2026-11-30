@@ -6,7 +6,7 @@
     <p class="muted">Le catalogue public et l'espace adhérent arrivent bientôt.</p>
 
     {% if is_granted('ROLE_LIBRARIAN') %}
-        <p><a class="button" href="/admin">Accéder au back-office</a></p>
+        <p><a class="button" href="{{ path('admin') }}">Accéder au back-office</a></p>
     {% elseif not app.user %}
         <p><a class="button" href="{{ path('app_login') }}">Se connecter</a></p>
     {% endif %}

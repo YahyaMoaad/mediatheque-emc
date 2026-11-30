@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum FineType: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum FineType: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Late = 'LATE';
     case Lost = 'LOST';
     case Damaged = 'DAMAGED';

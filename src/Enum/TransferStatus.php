@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum TransferStatus: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum TransferStatus: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Requested = 'REQUESTED';
     case InTransit = 'IN_TRANSIT';
     case Received = 'RECEIVED';

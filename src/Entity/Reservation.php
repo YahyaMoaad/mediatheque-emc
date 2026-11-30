@@ -60,6 +60,11 @@ class Reservation
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Réservation #%d – %s', $this->id, $this->edition?->getTitle());
+    }
+
     public function getId(): ?int
     {
         return $this->id;

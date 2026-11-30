@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum CopyStatus: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum CopyStatus: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Available = 'AVAILABLE';
     case OnLoan = 'ON_LOAN';
     case OnHold = 'ON_HOLD';

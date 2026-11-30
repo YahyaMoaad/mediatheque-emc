@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum MediaType: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum MediaType: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Book = 'BOOK';
     case Comic = 'COMIC';
     case Dvd = 'DVD';

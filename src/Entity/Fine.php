@@ -51,6 +51,11 @@ class Fine
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    public function __toString(): string
+    {
+        return sprintf('%s – %s MAD', $this->type->label(), number_format($this->amountCents / 100, 2, ',', ' '));
+    }
+
     public function isOutstanding(): bool
     {
         return null === $this->paidAt && null === $this->waivedAt;

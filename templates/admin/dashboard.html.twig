@@ -1,0 +1,22 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+    <div class="row g-3">
+        {% for stat in stats %}
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">{{ stat[0] }}</div>
+                        <div class="fs-3 fw-semibold {{ stat[2] ? 'text-' ~ stat[2] : '' }}">{{ stat[1]|number_format(0, ',', ' ') }}</div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <p class="text-muted mt-4">
+        Au niveau 1, prêts et réservations se saisissent ici sans contrôle des règles métier ;
+        ces opérations passeront par des services dédiés au niveau 2.
+    </p>
+{% endblock %}

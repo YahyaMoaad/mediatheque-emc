@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum PhysicalState: string
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+enum PhysicalState: string implements TranslatableInterface
 {
+    use LabelledEnumTrait;
+
     case Good = 'GOOD';
     case Worn = 'WORN';
     case Damaged = 'DAMAGED';
