@@ -126,3 +126,34 @@ dégrader silencieusement.
   explicitement, et `ROLE_ADMIN` hérite de `ROLE_LIBRARIAN` (`role_hierarchy`). Un bibliothécaire sans fiche
   adhérent n'a donc pas accès à l'espace adhérent.
 - **Verrou optimiste** : `Copy.version` (`#[ORM\Version]`, type explicitement `integer`, exigé par Doctrine ORM 3).
+## 2026-11-30 — Données de démonstration (fixtures)
+
+- **Reproductibles** : Faker `fr_FR` avec une graine fixe par classe de fixtures. Les dates sont calculées par
+  rapport au jour du chargement, si bien que les retards et les abonnements actifs restent cohérents quel que soit
+  ce jour.
+- **Cohérentes par construction** : chaque exemplaire reçoit une frise de prêts sans chevauchement. Les prêts en
+  cours respectent `maxLoans`, et les réservations respectent `maxReservations`. Un prêt n'est accordé qu'avec un
+  abonnement couvrant sa date. Le statut des exemplaires correspond aux prêts et aux réservations. Un test
+  (`FixturesConsistencyTest`) vérifie ces invariants.
+- **Œuvres réelles, ISBN fictifs** : environ 60 œuvres réelles avec leurs vrais auteurs, et des traducteurs
+  indiqués seulement quand l'attribution est sûre. Les ISBN sont générés par Faker (somme de contrôle valide, mais
+  fictifs), pour ne pas risquer d'attribuer un vrai ISBN à la mauvaise édition. Les vrais ISBN viendront de l'import
+  Open Library (niveau 4).
+- **Personnes fictives** : les noms des adhérents sont des combinaisons aléatoires de prénoms et de noms courants.
+  Les emails utilisent `example.com`, un domaine réservé.
+- **Un adhérent volontairement bloqué** (perte impayée de plus de 50 MAD), pour la démonstration du niveau 2. Les
+  autres restent sous le seuil.
+
+## 2026-11-30 — Back-office (EasyAdmin 5)
+
+- **Accès** : `/admin` est réservé à `ROLE_LIBRARIAN` (`access_control`). Les formules (règles de prêt) et les
+  utilisateurs sont réservés à `ROLE_ADMIN`, via les permissions de toutes leurs actions ; leurs entrées de menu
+  sont masquées pour les autres.
+- **Libellés des enums** : les enums implémentent `TranslatableInterface` et renvoient leur libellé français. Il
+  n'y a donc pas de fichier de traduction à maintenir, et EasyAdmin les affiche en français dans les listes, les
+  formulaires et les filtres.
+- **Limite assumée au niveau 1** : prêts, retours et réservations se saisissent en CRUD brut, sans contrôle des
+  règles. Au niveau 2, ces opérations passeront par des services dédiés (transactions et verrous), et les actions
+  du back-office les appelleront.
+- **Mots de passe** : saisis dans un champ non mappé et hachés avant l'enregistrement. Laisser le champ vide en
+  modification conserve le mot de passe actuel.
