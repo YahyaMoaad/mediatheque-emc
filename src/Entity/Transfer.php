@@ -38,6 +38,10 @@ class Transfer
     #[Assert\Expression('this.getToSite() !== this.getFromSite()', message: 'Les sites de départ et d\'arrivée doivent être différents.')]
     private ?Site $toSite = null;
 
+    /** Reservation that triggered this transfer, if any. */
+    #[ORM\OneToOne]
+    private ?Reservation $reservation = null;
+
     #[ORM\Column(length: 20, enumType: TransferReason::class)]
     private TransferReason $reason = TransferReason::Rebalancing;
 
@@ -95,6 +99,18 @@ class Transfer
     public function setToSite(?Site $toSite): static
     {
         $this->toSite = $toSite;
+
+        return $this;
+    }
+
+    public function getReservation(): ?Reservation
+    {
+        return $this->reservation;
+    }
+
+    public function setReservation(?Reservation $reservation): static
+    {
+        $this->reservation = $reservation;
 
         return $this;
     }
