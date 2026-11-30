@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enum;
+
+enum MediaType: string
+{
+    case Book = 'BOOK';
+    case Comic = 'COMIC';
+    case Dvd = 'DVD';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Book => 'Livre',
+            self::Comic => 'Bande dessinée',
+            self::Dvd => 'DVD',
+        };
+    }
+}
