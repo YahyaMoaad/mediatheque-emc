@@ -111,3 +111,18 @@ dégrader silencieusement.
 - **Retour** : l'attribution au premier réservant se fait sous verrou (exemplaire + réservations `PENDING` de
   l'édition), pour qu'un exemplaire ne serve jamais deux réservations.
 - **Back-office** : verrou optimiste (`Copy.version`) contre les modifications concurrentes d'un exemplaire.
+## 2026-11-30 — Schéma initial : points techniques
+
+- **CHECK écrit à la main** : `chk_contribution_target` (`(work_id IS NULL) <> (edition_id IS NULL)`) est ajouté dans la
+  migration initiale, car Doctrine/DBAL ne génère ni ne compare les contraintes `CHECK`. `migrations:diff` reste
+  donc vide après le migrate. La même règle est vérifiée côté PHP (`Assert\Callback` sur `Contribution`) pour
+  afficher un message clair dans les formulaires.
+- **Pas de `ON DELETE` sur `contribution.work_id` et `contribution.edition_id`** : MySQL interdit les actions
+  référentielles (`CASCADE`, `SET NULL`) sur une colonne utilisée dans un `CHECK`. Supprimer une œuvre ou une édition
+  demande donc de supprimer d'abord ses contributions (dans un service, plus tard).
+- **Table `app_user`** pour l'entité `User` (`user` est un mot-clé SQL). Doctrine protège automatiquement `member`
+  par des guillemets (mot-clé MySQL 8).
+- **Rôles** : tout compte a `ROLE_USER` ; `ROLE_MEMBER`, `ROLE_LIBRARIAN` et `ROLE_ADMIN` sont attribués
+  explicitement, et `ROLE_ADMIN` hérite de `ROLE_LIBRARIAN` (`role_hierarchy`). Un bibliothécaire sans fiche
+  adhérent n'a donc pas accès à l'espace adhérent.
+- **Verrou optimiste** : `Copy.version` (`#[ORM\Version]`, type explicitement `integer`, exigé par Doctrine ORM 3).
