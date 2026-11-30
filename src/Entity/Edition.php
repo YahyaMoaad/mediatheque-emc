@@ -78,9 +78,14 @@ class Edition
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $contributions;
 
+    /** @var Collection<int, Copy> */
+    #[ORM\OneToMany(targetEntity: Copy::class, mappedBy: 'edition')]
+    private Collection $copies;
+
     public function __construct()
     {
         $this->contributions = new ArrayCollection();
+        $this->copies = new ArrayCollection();
     }
 
     public function __toString(): string
@@ -230,5 +235,11 @@ class Edition
     public function getContributions(): Collection
     {
         return $this->contributions;
+    }
+
+    /** @return Collection<int, Copy> */
+    public function getCopies(): Collection
+    {
+        return $this->copies;
     }
 }
