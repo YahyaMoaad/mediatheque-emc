@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <h1>Réseau des médiathèques d'Agadir</h1>
+    <p>Médiathèque Talborjt et Médiathèque Dakhla : livres, bandes dessinées et DVD.</p>
+    <p class="muted">Le catalogue public et l'espace adhérent arrivent bientôt.</p>
+
+    {% if is_granted('ROLE_LIBRARIAN') %}
+        <p><a class="button" href="/admin">Accéder au back-office</a></p>
+    {% elseif not app.user %}
+        <p><a class="button" href="{{ path('app_login') }}">Se connecter</a></p>
+    {% endif %}
+{% endblock %}

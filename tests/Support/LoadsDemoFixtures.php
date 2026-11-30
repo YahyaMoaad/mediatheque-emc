@@ -10,15 +10,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Loads the demo fixtures into the test database once per PHPUnit run.
+ * Loads the demo fixtures into the test database once per PHPUnit run
+ * (the flag lives in a class: a static property declared in a trait is copied into each test class).
  */
 trait LoadsDemoFixtures
 {
-    private static bool $demoFixturesLoaded = false;
-
     protected static function loadDemoFixtures(ContainerInterface $container): void
     {
-        if (self::$demoFixturesLoaded) {
+        if (DemoFixturesState::$loaded) {
             return;
         }
 
@@ -27,6 +26,7 @@ trait LoadsDemoFixtures
         (new ORMExecutor($em, new ORMPurger($em)))->execute($loader->getFixtures());
         $em->clear();
 
-        self::$demoFixturesLoaded = true;
+        DemoFixturesState::$loaded = true;
     }
 }
+
