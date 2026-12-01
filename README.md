@@ -12,7 +12,7 @@ EasyAdmin 5, PHPUnit.
 | Niveau | État |
 |---|---|
 | 1. Modéliser | ✅ Modèle, migration, données de démonstration, back-office |
-| 2. Règles métier | ⏳ À faire |
+| 2. Règles métier | ✅ Services transactionnels avec verrous, tests, back-office branché sur les services |
 | 3. Produit (rôles, catalogue public, espace adhérent, statistiques) | ⏳ Connexion et rôles en place ; le reste est à faire |
 | 4. API Open Library | ⏳ À faire |
 | 5. Docker complet + `INSTALL.md` | ⏳ À faire (seul MySQL tourne dans Docker pour l'instant) |
@@ -32,13 +32,27 @@ EasyAdmin 5, PHPUnit.
   - tableau de bord avec les compteurs clés ;
   - gestion de tous les objets, avec libellés en français, recherche et filtres ;
   - formules et utilisateurs réservés aux administrateurs.
-- **Tests** : cohérence des données de démonstration, connexion, droits d'accès au back-office (34 tests).
+- **Règles métier** (niveau 2), dans des services transactionnels avec verrous pessimistes (`src/Service`) :
+  - prêt : abonnement actif, quota de la formule, blocage à partir de 50 MAD d'impayés, exemplaire disponible
+    sur le site ou mis de côté pour l'adhérent ;
+  - retour : pénalité de retard (tarif journalier plafonné), puis attribution au premier réservant (FIFO), sur
+    place ou par transfert vers son site de retrait ;
+  - prolongation : pas de retard, nombre maximal de prolongations, personne en attente sur l'édition ;
+  - réservation : quota, pas de doublon, pas sur une édition déjà empruntée ni disponible en rayon ; un exemplaire
+    de l'autre site est transféré ;
+  - mises de côté de 7 jours, expirées par `php bin/console app:reservations:expire` (à lancer chaque jour) ;
+  - transferts (expédition, réception), pertes (prix de remplacement facturé) et dégradations.
+- **Back-office branché sur ces services** : boutons « Prêter », « Retour », « Prolonger », « Réserver »,
+  « Annuler », « Expédier », « Réceptionner », « Déclarer perdu » et « Déclarer abîmé ». Les refus s'affichent en
+  message, avec la règle en cause.
+- **Tests** (100) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
+  de concurrence (deux connexions MySQL sur le même exemplaire), les actions du back-office, la cohérence des
+  données de démonstration et les droits d'accès.
 
 ## Ce qui reste à faire
 
-- **Niveau 2** : services métier pour le prêt, le retour, la prolongation, la réservation FIFO, les pénalités et
-  les transferts, avec transactions et verrous. Au niveau 1, prêts et réservations se saisissent dans le
-  back-office **sans contrôle des règles**.
+- **Niveau 2, compléments possibles** : paiement et remise des pénalités depuis une action dédiée (aujourd'hui,
+  on modifie la fiche de la pénalité), planification automatique de `app:reservations:expire`.
 - **Niveau 3** : catalogue public avec recherche, espace adhérent, statistiques.
 - **Niveau 4** : import de fiches depuis Open Library par ISBN, à l'unité et par lot.
 - **Niveau 5** : `docker compose up` complet et `INSTALL.md`.
@@ -74,6 +88,9 @@ Le mot de passe est **`demo1234`** pour les trois comptes.
 | `admin@mediatheque.test` | Administrateur | Tout le back-office, y compris formules et utilisateurs |
 | `biblio@mediatheque.test` | Bibliothécaire (site Talborjt) | Back-office, sauf formules et utilisateurs |
 | `adherent@mediatheque.test` | Adhérent (Salma Bennani) | 2 prêts en cours (dont 1 en retard) et 1 réservation ; l'espace adhérent arrive au niveau 3 |
+
+Pour voir un refus de prêt au guichet (« Prêter »), utilisez la carte **`A000115`** (Frédérique Roy) : plus de
+50 MAD de pénalités impayées.
 
 Toutes les personnes des données de démonstration sont fictives. Leurs emails utilisent le domaine réservé
 `example.com`.

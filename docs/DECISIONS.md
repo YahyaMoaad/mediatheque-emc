@@ -157,3 +157,77 @@ dégrader silencieusement.
   du back-office les appelleront.
 - **Mots de passe** : saisis dans un champ non mappé et hachés avant l'enregistrement. Laisser le champ vide en
   modification conserve le mot de passe actuel.
+
+## 2026-12-01 — Niveau 2 : services métier
+
+- **Services** (`src/Service`) : `LoanService` (prêt, retour, prolongation), `ReservationService` (réservation,
+  annulation, expiration), `TransferService` (demande, expédition, réception), `IncidentService` (perte,
+  dégradation). `CopyAllocator` regroupe ce que plusieurs services partagent : attribution FIFO d'un exemplaire
+  libéré, mise de côté, création d'un transfert. Il évite une dépendance circulaire entre réservations et transferts.
+- **Exceptions métier** : `BusinessRuleException` et ses sous-classes portent un message en français, affiché tel
+  quel au bibliothécaire (message flash du back-office).
+- **Horloge injectée** (`Symfony\Component\Clock\ClockInterface`) : toutes les dates métier (prêt, échéance,
+  retour, pénalité, mise de côté, expiration) viennent de l'horloge, jamais de `new \DateTimeImmutable()`. Les tests
+  figent « aujourd'hui » avec `MockClock`, ce qui rend les retards, pénalités, prolongations et expirations
+  déterministes.
+- **Paramètres** (`config/services.yaml`) : `app.hold_days` (7 jours de mise de côté) et
+  `app.fine_block_threshold_cents` (5 000 centimes, soit 50 MAD).
+
+## 2026-12-01 — Transactions et ordre des verrous
+
+- **Transaction maison** (`TransactionalTrait`) plutôt que `EntityManager::wrapInTransaction()` : avec Doctrine
+  ORM 3, `wrapInTransaction()` **ferme l'EntityManager** à la moindre exception, même un simple refus métier. Les
+  règles sont donc vérifiées avant toute modification, puis on fait rollback sans fermer l'EntityManager.
+- **Verrous pessimistes** : `refresh($entité, PESSIMISTIC_WRITE)` (`SELECT … FOR UPDATE`, puis rechargement des
+  valeurs validées), et requêtes DQL avec `setLockMode()` pour la file de réservations.
+- **Ordre unique, partout** : **adhérent → exemplaire(s) → file de réservations de l'édition → réservation ou
+  transfert concerné**. Deux opérations qui se croisent attendent donc l'une l'autre au lieu de s'interbloquer.
+  Exemples : le prêt verrouille l'adhérent puis l'exemplaire ; le retour verrouille l'emprunteur, l'exemplaire, puis
+  la file ; l'annulation et l'expiration verrouillent le réservant, puis l'exemplaire, puis la file ; la prolongation
+  verrouille la file, ce qui bloque aussi l'insertion concurrente d'une réservation sur la même édition.
+- **Attente de verrou ou interblocage** : traduits en `ConcurrentOperationException` (« Une autre opération est en
+  cours… Réessayez »). Rien n'est enregistré.
+- **Preuve** : `LoanConcurrencyTest`. Une seconde connexion MySQL indépendante tente de prêter un exemplaire déjà
+  verrouillé par un premier prêt en cours. Elle attend le verrou, puis elle est refusée ; une nouvelle tentative est
+  ensuite refusée par la règle (exemplaire « En prêt »).
+
+## 2026-12-01 — Règles précisées pendant le niveau 2
+
+- **Prêt** : l'exemplaire doit se trouver sur le site du prêt, et être `AVAILABLE` ou mis de côté (`ON_HOLD`) pour
+  cet adhérent. Sa réservation passe alors `FULFILLED`. L'échéance est la date du jour + `loanDays`.
+- **Pénalité de retard** : calculée avec la formule **de l'abonnement en vigueur au moment du prêt**, celle qui a
+  fixé l'échéance. À défaut, c'est la formule actuelle. Si le montant vaut 0 (formule Jeune), aucune pénalité n'est
+  créée.
+- **Retour** : l'exemplaire reste **sur le site où il est rendu** ; il n'y a pas de retour automatique au site
+  propriétaire. S'il est demandé, un transfert « rééquilibrage » se crée depuis la fiche de l'exemplaire. Il va
+  ensuite au premier réservant `PENDING` (FIFO sur `createdAt`, puis `id`) : mis de côté sur place, ou envoyé à son
+  site de retrait. **La FIFO prime sur le site** : on ne saute pas un réservant parce qu'il retire ailleurs.
+- **Prolongation** : autorisée le jour de l'échéance, refusée dès le lendemain. « Personne n'attend » = aucune
+  réservation `PENDING` sur l'édition. Une réservation déjà servie par un autre exemplaire ne bloque pas.
+- **Réservation inter-sites** : l'exemplaire disponible sur l'autre site est **attribué dès la réservation**
+  (`IN_TRANSIT`) et un transfert est créé à l'état « demandé ». Une réservation est aussi refusée si aucun
+  exemplaire de l'édition n'est empruntable (tous perdus ou retirés) : la file n'avancerait jamais.
+- **Mise de côté** : `holdUntil` = date de mise à disposition + 7 jours. La mise de côté expire quand
+  `holdUntil` < aujourd'hui (le dernier jour reste valable). La commande `app:reservations:expire` est à lancer
+  chaque jour. Elle traite chaque réservation dans sa propre transaction.
+- **Annulation** : une réservation `READY` libère son exemplaire pour le suivant. Une réservation `IN_TRANSIT`
+  annulée laisse le transfert se terminer ; à la réception, l'exemplaire passe par la file du site d'arrivée.
+- **Perte** : possible aussi pour un exemplaire en rayon (inventaire), sans pénalité. Une réservation qui attendait
+  cet exemplaire repasse `PENDING`, en gardant sa place ; les transferts ouverts sont annulés.
+- **Dégradation** : l'exemplaire passe « Abîmé » et reste empruntable. La pénalité est **facultative et saisie par
+  le bibliothécaire** (pas de barème), facturée à l'emprunteur actuel uniquement et plafonnée au prix de
+  remplacement.
+
+## 2026-12-01 — Back-office du niveau 2 et tests
+
+- **Plus de saisie brute** des prêts, réservations, transferts et incidents. Tout passe par des actions qui
+  appellent les services. Le statut et la localisation d'un exemplaire sont en lecture seule dans son formulaire.
+- **Actions en un clic** (Retour, Prolonger, Annuler, Expédier, Réceptionner, Envoyer à l'autre site) : requêtes
+  POST avec un jeton CSRF de session dans l'URL. Les formulaires (Prêter, Réserver, Déclarer perdu/abîmé) ont leur
+  propre identifiant de jeton. Le jeton « submit » sans état de la recette Symfony dépend d'un contrôleur JS que
+  les pages EasyAdmin ne chargent pas.
+- **Site du guichet** : celui du bibliothécaire connecté (`User.site`), proposé par défaut. Pour un retour par un
+  compte sans site, c'est le site où se trouve l'exemplaire.
+- **Isolation des tests** : `dama/doctrine-test-bundle` exécute chaque test dans une transaction annulée à la fin.
+  Les fixtures sont chargées et validées une seule fois dans `tests/bootstrap.php`, avant que DAMA ouvre ses
+  connexions. Le test de concurrence s'appuie sur ces données validées, seules visibles d'une seconde connexion.
