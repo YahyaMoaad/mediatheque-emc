@@ -5,6 +5,17 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    http_client:
+        scoped_clients:
+            # Open Library: identifiable User-Agent (their terms of use), short timeout.
+            openlibrary.client:
+                base_uri: 'https://openlibrary.org'
+                timeout: 5
+                max_duration: 10
+                headers:
+                    Accept: 'application/json'
+                    User-Agent: '%env(OPENLIBRARY_APP_NAME)% (%env(OPENLIBRARY_CONTACT_EMAIL)%)'
+
     #esi: true
     #fragments: true
 
@@ -13,3 +24,6 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        # No network in tests: recorded Open Library answers (tests/Fixtures/openlibrary).
+        http_client:
+            mock_response_factory: App\Tests\OpenLibrary\RecordedResponses

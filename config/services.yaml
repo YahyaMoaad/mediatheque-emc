@@ -11,6 +11,8 @@ parameters:
     app.hold_days: 7
     # Unpaid fines (in cents of dirham) from which a member can no longer borrow: 50 MAD.
     app.fine_block_threshold_cents: 5000
+    # Pause between two Open Library requests of a batch import (their terms: no bursts).
+    app.openlibrary_batch_delay_ms: '%env(int:OPENLIBRARY_BATCH_DELAY_MS)%'
 
 services:
     # default configuration for services in *this* file
@@ -25,6 +27,8 @@ services:
         exclude:
             # plain PHP data files used by fixtures, not classes
             - '../src/DataFixtures/Data/'
+            # value objects (DTOs) of the Open Library import
+            - '../src/Service/OpenLibrary/Model/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -39,4 +43,6 @@ when@test:
 
         App\Service\:
             resource: '../src/Service/'
-            exclude: '../src/Service/{*Trait.php,ReturnOutcome.php}'
+            exclude: '../src/Service/{*Trait.php,ReturnOutcome.php,OpenLibrary/Model}'
+
+        App\Tests\OpenLibrary\RecordedResponses: ~
