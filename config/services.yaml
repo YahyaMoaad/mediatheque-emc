@@ -9,6 +9,8 @@
 parameters:
     # Calendar days a returned or transferred copy stays on hold for the member who reserved it.
     app.hold_days: 7
+    # Unpaid fines (in cents of dirham) from which a member can no longer borrow: 50 MAD.
+    app.fine_block_threshold_cents: 5000
 
 services:
     # default configuration for services in *this* file
@@ -37,4 +39,4 @@ when@test:
 
         App\Service\:
             resource: '../src/Service/'
-            exclude: '../src/Service/*Trait.php'
+            exclude: '../src/Service/{*Trait.php,ReturnOutcome.php}'
