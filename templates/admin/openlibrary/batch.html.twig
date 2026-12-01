@@ -1,0 +1,61 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block page_title %}Importer un lot d'ISBN{% endblock %}
+
+{% block main %}
+    {% if report %}
+        <div class="card mb-4" id="batch-report">
+            <div class="card-body">
+                <h2 class="h5">Rapport d'import</h2>
+                <p>
+                    {% for label, count in report.counts %}
+                        <span class="me-3">{{ label }} : <strong>{{ count }}</strong></span>
+                    {% endfor %}
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr><th>Ligne</th><th>ISBN</th><th>Résultat</th><th>Fiche</th><th>Détail</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for line in report.lines %}
+                                <tr data-status="{{ line.status.value }}">
+                                    <td><code>{{ line.input }}</code></td>
+                                    <td>{{ line.isbn13 ?? '—' }}</td>
+                                    <td><span class="badge bg-{{ line.status.color }}">{{ line.status.label }}</span></td>
+                                    <td>
+                                        {% if line.editionId %}
+                                            <a href="{{ path('admin_edition_detail', {entityId: line.editionId}) }}">{{ line.title }}</a>
+                                        {% elseif line.status.value == 'NOT_FOUND' %}
+                                            <a href="{{ path('admin_edition_new') }}">Saisir à la main</a>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small">{{ line.detail }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    Les fiches incomplètes sont créées et marquées « à compléter » (filtre de la liste des éditions).
+                    Une fiche déjà présente n'est pas modifiée : utilisez « Comparer avec Open Library » depuis la fiche.
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.isbns) }}
+                {{ form_row(form.file) }}
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">Importer le lot</button>
+                    <a href="{{ path('admin_edition_import_isbn') }}" class="btn btn-secondary">Importer un seul ISBN</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

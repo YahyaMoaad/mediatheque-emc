@@ -6,9 +6,12 @@ namespace App\Controller\Admin;
 
 use App\Entity\Edition;
 use App\Enum\MediaType;
+use App\Exception\ImportException;
 use App\Exception\OpenLibraryUnavailableException;
+use App\Form\BatchImportType;
 use App\Form\EditionImportType;
 use App\Form\IsbnLookupType;
+use App\Service\OpenLibrary\BatchImporter;
 use App\Service\OpenLibrary\EditionImporter;
 use App\Service\OpenLibrary\Isbn;
 use App\Service\OpenLibrary\Model\EditionDraft;
@@ -34,6 +37,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\LanguageFilter;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -63,6 +68,8 @@ final class EditionCrudController extends AbstractCrudController
                 ->linkToRoute('admin_reservation_reserve', static fn (Edition $edition): array => ['edition' => $edition->getId()]))
             ->add(Crud::PAGE_INDEX, Action::new('importIsbn', 'Importer depuis un ISBN', 'fa fa-cloud-arrow-down')
                 ->linkToRoute('admin_edition_import_isbn')->createAsGlobalAction())
+            ->add(Crud::PAGE_INDEX, Action::new('importBatch', 'Importer un lot', 'fa fa-list')
+                ->linkToRoute('admin_edition_import_batch')->createAsGlobalAction())
             ->add(Crud::PAGE_DETAIL, Action::new('compareOpenLibrary', 'Comparer avec Open Library', 'fa fa-code-compare')
                 ->linkToRoute('admin_edition_import_review', static fn (Edition $edition): array => ['isbn' => $edition->getIsbn13()])
                 ->displayIf(static fn (Edition $edition): bool => null !== $edition->getIsbn13()));
@@ -141,6 +148,28 @@ final class EditionCrudController extends AbstractCrudController
             'missing' => $book->missingFields(),
             'preview' => $importer->preview($draft),
         ]);
+    }
+
+    /** Batch import: list typed or uploaded, report per ISBN. Records are created without review. */
+    #[AdminRoute('/import-batch', 'import_batch', options: ['methods' => ['GET', 'POST']])]
+    public function importBatch(Request $request, BatchImporter $batch): Response
+    {
+        $form = $this->createForm(BatchImportType::class);
+        $form->handleRequest($request);
+        $report = null;
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $file = $form->get('file')->getData();
+            $text = $file instanceof UploadedFile ? (string) file_get_contents($file->getPathname()) : (string) $form->get('isbns')->getData();
+
+            try {
+                $report = $batch->import(BatchImporter::parse($text));
+            } catch (ImportException $e) {
+                $form->get('isbns')->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('admin/openlibrary/batch.html.twig', ['form' => $form, 'report' => $report]);
     }
 
     /** ISBN already in the catalogue: differing fields, none ticked (the catalogue prevails by default). */

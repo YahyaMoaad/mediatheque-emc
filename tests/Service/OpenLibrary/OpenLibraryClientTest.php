@@ -10,6 +10,7 @@ use App\Tests\OpenLibrary\RecordedResponses;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -80,13 +81,28 @@ final class OpenLibraryClientTest extends KernelTestCase
         $client = $this->client();
 
         $client->fetch('9782070612758');
-        self::assertFalse($client->wasLastFromCache());
         $client->fetch('9782070612758');
-        self::assertTrue($client->wasLastFromCache());
         $client->fetch('9782020118699'); // unknown ISBN: cached too
         $client->fetch('9782020118699');
 
         self::assertSame(2, $this->requests);
+    }
+
+    public function testRealRequestsAreSpacedButCachedAnswersDoNotWait(): void
+    {
+        $clock = new MockClock('2026-12-01 10:00:00');
+        $client = $this->client(clock: $clock, minIntervalMs: 1000);
+
+        $client->fetch('9782070612758');
+        self::assertSame('10:00:00.000', $clock->now()->format('H:i:s.v'), 'No wait before the first request.');
+        $client->fetch('9782070612758'); // cache
+        self::assertSame('10:00:00.000', $clock->now()->format('H:i:s.v'));
+        $client->fetch('9782020097161'); // real request, 1 s after the previous one
+        self::assertSame('10:00:01.000', $clock->now()->format('H:i:s.v'));
+        $clock->sleep(5);
+        $client->fetch('9782020107952'); // already 5 s later: no wait
+        self::assertSame('10:00:06.000', $clock->now()->format('H:i:s.v'));
+        self::assertSame(3, $this->requests);
     }
 
     public function testTimeoutGivesACleanMessageAndIsNotCached(): void
@@ -140,7 +156,7 @@ final class OpenLibraryClientTest extends KernelTestCase
     }
 
     /** @param (callable(string, string, array<string, mixed>): MockResponse)|null $factory defaults to the recorded answers */
-    private function client(?callable $factory = null): OpenLibraryClient
+    private function client(?callable $factory = null, ?MockClock $clock = null, int $minIntervalMs = 0): OpenLibraryClient
     {
         $factory ??= new RecordedResponses();
         $counting = function (string $method, string $url, array $options) use ($factory): MockResponse {
@@ -149,6 +165,6 @@ final class OpenLibraryClientTest extends KernelTestCase
             return $factory($method, $url, $options);
         };
 
-        return new OpenLibraryClient(new MockHttpClient($counting, 'https://openlibrary.org'), new ArrayAdapter(), new NullLogger());
+        return new OpenLibraryClient(new MockHttpClient($counting, 'https://openlibrary.org'), new ArrayAdapter(), new NullLogger(), $clock, $minIntervalMs);
     }
 }

@@ -11,8 +11,8 @@ parameters:
     app.hold_days: 7
     # Unpaid fines (in cents of dirham) from which a member can no longer borrow: 50 MAD.
     app.fine_block_threshold_cents: 5000
-    # Pause between two Open Library requests of a batch import (their terms: no bursts).
-    app.openlibrary_batch_delay_ms: '%env(int:OPENLIBRARY_BATCH_DELAY_MS)%'
+    # Minimum interval between two real Open Library requests (their terms: no bursts).
+    app.openlibrary_min_interval_ms: '%env(int:OPENLIBRARY_MIN_INTERVAL_MS)%'
 
 services:
     # default configuration for services in *this* file

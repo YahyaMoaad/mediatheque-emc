@@ -107,6 +107,46 @@ final class OpenLibraryImportTest extends WebTestCase
         self::assertSelectorTextNotContains('body', 'Idle timeout');
     }
 
+    public function testBatchFromTheTextAreaShowsAReport(): void
+    {
+        $this->client->request('GET', '/admin/edition/import-batch');
+        $crawler = $this->client->submitForm('Importer le lot', ['batch_import[isbns]' => "978-2-02-009716-1\n9782020107952\n\n123\n9782020118699"]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['CREATED', 'INCOMPLETE', 'INVALID_ISBN', 'NOT_FOUND'], $crawler->filter('#batch-report tr[data-status]')->each(static fn ($row) => $row->attr('data-status')));
+        self::assertSelectorTextContains('#batch-report', 'Manque : année, nombre de pages');
+        self::assertSelectorExists('#batch-report a[href="/admin/edition/new"]');
+    }
+
+    public function testBatchFromAFile(): void
+    {
+        $this->client->request('GET', '/admin/edition/import-batch');
+        $crawler = $this->client->submitForm('Importer le lot', [
+            'batch_import[file]' => __DIR__.'/../../Fixtures/openlibrary/batch.txt',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(6, $crawler->filter('#batch-report tr[data-status]'));
+    }
+
+    public function testBatchOverFiftyIsbnIsRefused(): void
+    {
+        $this->client->request('GET', '/admin/edition/import-batch');
+        $this->client->submitForm('Importer le lot', ['batch_import[isbns]' => implode("\n", range(1, 51))]);
+
+        self::assertSelectorTextContains('body', 'Un lot est limité à 50 ISBN (51 reçus)');
+        self::assertSelectorNotExists('#batch-report');
+    }
+
+    public function testEmptyBatchIsRefused(): void
+    {
+        $this->client->request('GET', '/admin/edition/import-batch');
+        $this->client->submitForm('Importer le lot');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Saisissez des ISBN ou choisissez un fichier.');
+    }
+
     public function testExistingIsbnShowsDifferencesAndUpdatesOnlyTickedFields(): void
     {
         $id = (int) $this->db->fetchOne("SELECT e.id FROM edition e JOIN work w ON w.id = e.work_id WHERE w.title = 'Le Petit Prince' LIMIT 1");
