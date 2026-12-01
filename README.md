@@ -4,8 +4,8 @@ Projet du challenge PFE Education Media Company, **sujet 4** : un outil pour un 
 (Talborjt et Dakhla, Agadir) qui gère le catalogue (œuvres, éditions, exemplaires), les adhérents et leurs formules,
 les prêts, réservations, pénalités et transferts entre sites.
 
-Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Stimulus/Turbo (AssetMapper),
-EasyAdmin 5, PHPUnit.
+Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Stimulus/Turbo et Bootstrap 5
+(AssetMapper, sans Node), EasyAdmin 5, PHPUnit.
 
 ## Niveaux
 
@@ -13,7 +13,7 @@ EasyAdmin 5, PHPUnit.
 |---|---|
 | 1. Modéliser | ✅ Modèle, migration, données de démonstration, back-office |
 | 2. Règles métier | ✅ Services transactionnels avec verrous, tests, back-office branché sur les services |
-| 3. Produit (rôles, catalogue public, espace adhérent, statistiques) | ⏳ Connexion et rôles en place ; le reste est à faire |
+| 3. Produit (rôles, catalogue public, espace adhérent, statistiques) | ✅ Catalogue public, espace adhérent, statistiques |
 | 4. API Open Library | ⏳ À faire |
 | 5. Docker complet + `INSTALL.md` | ⏳ À faire (seul MySQL tourne dans Docker pour l'instant) |
 
@@ -25,6 +25,7 @@ EasyAdmin 5, PHPUnit.
   - 2 sites et 3 formules (Standard, Jeune, Famille) ;
   - environ 60 œuvres réelles, complétées par des œuvres fictives, soit 300 éditions et environ 600 exemplaires ;
   - 150 adhérents fictifs ;
+  - 15 éditions récemment acquises et jamais empruntées ;
   - des prêts passés et en cours (dont des retards), des files de réservation, des exemplaires mis de côté, un
     transfert en cours, un exemplaire perdu, un exemplaire abîmé et des pénalités.
 - **Connexion** par formulaire (`/login`) ; les comptes désactivés sont refusés.
@@ -45,15 +46,29 @@ EasyAdmin 5, PHPUnit.
 - **Back-office branché sur ces services** : boutons « Prêter », « Retour », « Prolonger », « Réserver »,
   « Annuler », « Expédier », « Réceptionner », « Déclarer perdu » et « Déclarer abîmé ». Les refus s'affichent en
   message, avec la règle en cause.
-- **Tests** (100) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
+- **Site public** (niveau 3), en Bootstrap, adapté au mobile, avec une navigation selon le rôle :
+  - **catalogue** (`/catalogue`, sans connexion) : recherche par titre, contributeur ou ISBN (avec ou sans tirets),
+    filtres par type de document et par site, 20 résultats par page ;
+  - **fiche édition** : couverture, contributeurs et rôles, autres éditions de l'œuvre, disponibilité par site,
+    prochain retour prévu, longueur de la file, et bouton « Réserver » avec choix du site de retrait.
+- **Espace adhérent** (`/espace`, `ROLE_MEMBER`) : prêts en cours (échéance, retard signalé, « Prolonger »),
+  réservations (position dans la file, statut, date limite de retrait, « Annuler »), pénalités et reste à payer,
+  historique des prêts paginé. Toutes les actions passent par `LoanService` et `ReservationService`.
+- **Statistiques** (`/admin/statistiques`, bibliothécaires) : taux de rotation sur une période choisie (réseau, par
+  site, par type), top 10 des œuvres les plus empruntées, éditions jamais empruntées (paginées), compteurs du
+  tableau de bord. Tout est calculé en SQL agrégé.
+- **Tests** (136) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
   de concurrence (deux connexions MySQL sur le même exemplaire), les actions du back-office, la cohérence des
-  données de démonstration et les droits d'accès.
+  données de démonstration et les droits d'accès ; au niveau 3, la recherche du catalogue, l'espace adhérent
+  (accès, réserver, annuler, prolonger, refus et propriété) et les statistiques (accès, chiffres recoupés avec des
+  comptages indépendants).
 
 ## Ce qui reste à faire
 
 - **Niveau 2, compléments possibles** : paiement et remise des pénalités depuis une action dédiée (aujourd'hui,
   on modifie la fiche de la pénalité), planification automatique de `app:reservations:expire`.
-- **Niveau 3** : catalogue public avec recherche, espace adhérent, statistiques.
+- **Niveau 3, compléments possibles** : inscription en ligne, paiement en ligne des pénalités, notification
+  (email) quand une réservation est prête, graphiques sur la page de statistiques.
 - **Niveau 4** : import de fiches depuis Open Library par ISBN, à l'unité et par lot.
 - **Niveau 5** : `docker compose up` complet et `INSTALL.md`.
 
@@ -87,7 +102,7 @@ Le mot de passe est **`demo1234`** pour les trois comptes.
 |---|---|---|
 | `admin@mediatheque.test` | Administrateur | Tout le back-office, y compris formules et utilisateurs |
 | `biblio@mediatheque.test` | Bibliothécaire (site Talborjt) | Back-office, sauf formules et utilisateurs |
-| `adherent@mediatheque.test` | Adhérent (Salma Bennani) | 2 prêts en cours (dont 1 en retard) et 1 réservation ; l'espace adhérent arrive au niveau 3 |
+| `adherent@mediatheque.test` | Adhérent (Salma Bennani) | Espace adhérent : 2 prêts en cours (dont 1 en retard) et 1 réservation |
 
 Pour voir un refus de prêt au guichet (« Prêter »), utilisez la carte **`A000115`** (Frédérique Roy) : plus de
 50 MAD de pénalités impayées.

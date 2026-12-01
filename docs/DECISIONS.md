@@ -231,3 +231,56 @@ dégrader silencieusement.
 - **Isolation des tests** : `dama/doctrine-test-bundle` exécute chaque test dans une transaction annulée à la fin.
   Les fixtures sont chargées et validées une seule fois dans `tests/bootstrap.php`, avant que DAMA ouvre ses
   connexions. Le test de concurrence s'appuie sur ces données validées, seules visibles d'une seconde connexion.
+## 2026-12-01 — Niveau 3 : interface et catalogue public
+
+- **Bootstrap 5 via l'importmap** (`php bin/console importmap:require bootstrap`) : pas de Node ni de build. Le
+  CSS et le JS (menu repliable, messages fermables) sont servis par AssetMapper ; `app.css` ne garde que la couleur
+  du réseau et les couvertures.
+- **Navigation selon le rôle** : Catalogue pour tous ; « Mon espace » pour `ROLE_MEMBER` ; « Back-office » et
+  « Statistiques » pour `ROLE_LIBRARIAN`.
+- **Recherche** : `LIKE` sur le titre de l'édition, le titre et le titre original de l'œuvre, et le nom ou le prénom
+  des contributeurs (de l'œuvre **ou** de l'édition). Chaque mot saisi doit correspondre (« Camus peste »). Un texte
+  qui ressemble à un ISBN (tirets et espaces retirés) est cherché sur l'ISBN, en préfixe. Pour ~8 000 documents, un
+  index plein texte n'apporte rien de nécessaire ; on pourra l'ajouter si le fonds grossit.
+- **Filtre par site** : éditions ayant au moins un exemplaire **présent** sur le site (`currentSite`), hors perdus
+  et retirés. C'est ce qui intéresse l'usager : où trouver le document.
+- **Disponibilité sur la fiche** : une requête agrégée par site (exemplaires, en rayon, en prêt), plus la date du
+  prochain retour prévu et la longueur de la file d'attente.
+- **Valeurs inconnues ignorées** : un type ou un site invalide dans l'URL est ignoré, pas d'erreur.
+- **Couvertures** : `coverUrl` si renseignée, sinon une vignette par type de support. Les fixtures n'en ont pas
+  (ISBN fictifs) ; elles viendront d'Open Library au niveau 4.
+
+## 2026-12-01 — Niveau 3 : espace adhérent
+
+- **Tout passe par les services** : « Prolonger » appelle `LoanService::renew()`, « Annuler »
+  `ReservationService::cancel()`, « Réserver » (fiche édition, choix du site de retrait, site principal par défaut)
+  `ReservationService::reserve()`. Un refus affiche le message de la règle en cause.
+- **Propriété vérifiée par un voter** (`MemberCirculationVoter`) : un adhérent n'agit que sur ses propres prêts et
+  réservations (403 sinon). Le voter ne juge pas les règles métier, qui restent dans les services.
+- **Boutons toujours visibles** : on ne duplique pas les règles dans les templates pour masquer un bouton ; le service
+  explique le refus (prêt en retard, maximum atteint, personne en attente…).
+- **CSRF** : un jeton par action et par objet (`member-renew-{id}`, `member-cancel-{id}`, `member-reserve-{id}`),
+  stocké en session.
+- **Position dans la file** : calculée par une sous-requête (réservations `PENDING` de la même édition créées avant),
+  jamais stockée. Elle n'a de sens que pour une réservation en attente ; pour une réservation en transit ou prête, on
+  affiche le statut et la date limite de retrait.
+- **Pénalités** : consultation seulement. Le paiement se fait à l'accueil (pas de paiement en ligne).
+- **Retour après connexion** : le lien « Connectez-vous pour réserver » ramène à la fiche (`_target_path`, chemins
+  relatifs au site uniquement).
+
+## 2026-12-01 — Niveau 3 : statistiques
+
+- **Page du back-office** (`/admin/statistiques`, `ROLE_LIBRARIAN`), calculée par `StatisticsService` en SQL
+  agrégé (`COUNT`, `SUM`, `GROUP BY`) : aucune ligne n'est chargée une à une en PHP. Les compteurs du tableau de
+  bord y sont aussi.
+- **Taux de rotation** = prêts **commencés** sur la période ÷ exemplaires du fonds (acquis avant la fin de la
+  période, hors retirés). Période choisie par l'utilisateur, jours entiers et bornes incluses ; par défaut les
+  12 derniers mois. Des dates inversées sont remises dans l'ordre.
+- **Par site : site propriétaire** de l'exemplaire, pour le numérateur comme pour le dénominateur. Un prêt fait à
+  Dakhla d'un exemplaire de Talborjt compte pour Talborjt : on mesure l'usage du fonds de chaque médiathèque.
+- **Top 10 par œuvre**, toutes éditions confondues, comme décidé pour le modèle (« L'Étranger emprunté X fois »).
+- **Jamais empruntés par édition**, toutes périodes confondues : c'est l'édition qu'on met en avant ou qu'on
+  désherbe. Les plus anciennes acquisitions d'abord, 20 par page.
+- **Données de démonstration** : une édition sur vingt (15 éditions) est une acquisition récente jamais prêtée,
+  pour que cette liste ne soit pas vide. La sélection n'utilise pas Faker et ne change pas les adhérents de
+  démonstration.
