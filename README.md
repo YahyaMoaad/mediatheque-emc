@@ -14,7 +14,7 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
 | 1. Modéliser | ✅ Modèle, migration, données de démonstration, back-office |
 | 2. Règles métier | ✅ Services transactionnels avec verrous, tests, back-office branché sur les services |
 | 3. Produit (rôles, catalogue public, espace adhérent, statistiques) | ✅ Catalogue public, espace adhérent, statistiques |
-| 4. API Open Library | ⏳ À faire |
+| 4. API Open Library | ✅ Import par ISBN à l'unité (vérifié avant enregistrement) et par lot (back-office et commande) |
 | 5. Docker complet + `INSTALL.md` | ⏳ À faire (seul MySQL tourne dans Docker pour l'instant) |
 
 ## Ce qui fonctionne
@@ -57,11 +57,30 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
 - **Statistiques** (`/admin/statistiques`, bibliothécaires) : taux de rotation sur une période choisie (réseau, par
   site, par type), top 10 des œuvres les plus empruntées, éditions jamais empruntées (paginées), compteurs du
   tableau de bord. Tout est calculé en SQL agrégé.
-- **Tests** (136) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
+- **Import Open Library** (niveau 4, bibliothécaires) :
+  - **à l'unité** (`/admin/edition/import-isbn`, menu « Import Open Library ») : l'ISBN (10 ou 13 chiffres, avec ou
+    sans tirets) est normalisé et sa clé vérifiée, puis Open Library préremplit un formulaire que le bibliothécaire
+    corrige avant d'enregistrer. L'œuvre, les auteurs et l'éditeur déjà au catalogue sont réutilisés (et signalés
+    « existant ») ;
+  - **ISBN déjà au catalogue** : tableau des différences, aucune case cochée par défaut (le catalogue prévaut),
+    seuls les champs cochés sont mis à jour. Accessible aussi par « Comparer avec Open Library » sur une fiche ;
+  - **par lot** (`/admin/edition/import-batch`, zone de texte ou fichier `.txt`/`.csv`, 50 ISBN au maximum) et en
+    console : `php bin/console app:openlibrary:import isbn.txt`. Rapport par ISBN : créée, incomplète (créée et
+    marquée « à compléter », champs manquants listés), déjà présente (jamais modifiée), introuvable, ISBN invalide,
+    erreur Open Library ;
+  - **couvertures** d'Open Library affichées dans le catalogue public ; filtre « À compléter » dans la liste des
+    éditions ;
+  - **appels respectueux** : User-Agent avec nom de l'application et adresse de contact, timeout de 5 s, au moins
+    1 s entre deux appels, réponses en cache (7 jours, 1 jour pour un ISBN inconnu). Une panne d'Open Library
+    donne un message clair, sans bloquer le reste du lot.
+- **Tests** (209) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
   de concurrence (deux connexions MySQL sur le même exemplaire), les actions du back-office, la cohérence des
   données de démonstration et les droits d'accès ; au niveau 3, la recherche du catalogue, l'espace adhérent
   (accès, réserver, annuler, prolonger, refus et propriété) et les statistiques (accès, chiffres recoupés avec des
-  comptages indépendants).
+  comptages indépendants) ; au niveau 4, la normalisation des ISBN, le client Open Library (réponses réelles
+  enregistrées dans `tests/Fixtures/openlibrary`, rejouées par `MockHttpClient`, aucun appel réseau : fiche
+  complète, incomplète, introuvable, timeout, erreur 502, JSON invalide, cache, pause), le rapprochement des noms
+  (particules, deux ordres), la création, les différences, le lot, la commande et les écrans.
 
 ## Ce qui reste à faire
 
@@ -69,7 +88,8 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
   on modifie la fiche de la pénalité), planification automatique de `app:reservations:expire`.
 - **Niveau 3, compléments possibles** : inscription en ligne, paiement en ligne des pénalités, notification
   (email) quand une réservation est prête, graphiques sur la page de statistiques.
-- **Niveau 4** : import de fiches depuis Open Library par ISBN, à l'unité et par lot.
+- **Niveau 4, compléments possibles** : récupérer la langue et le résumé (API Works, appel supplémentaire),
+  distinguer les BD (Open Library ne le fait pas), import par lot en tâche de fond pour de très grandes listes.
 - **Niveau 5** : `docker compose up` complet et `INSTALL.md`.
 
 ## Lancer le projet (développement, Windows / PowerShell)
@@ -84,7 +104,8 @@ php bin/console doctrine:fixtures:load -n              # environ 20 s
 symfony serve -d                                       # http://127.0.0.1:8000
 ```
 
-Les variables nécessaires sont listées dans [`.env.example`](.env.example). Mettez vos valeurs dans `.env.local`.
+Les variables nécessaires sont listées dans [`.env.example`](.env.example). Mettez vos valeurs dans `.env.local`,
+en particulier `OPENLIBRARY_CONTACT_EMAIL` : l'adresse de contact envoyée à Open Library dans le User-Agent.
 
 ### Tests
 

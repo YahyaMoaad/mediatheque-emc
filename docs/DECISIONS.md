@@ -284,3 +284,64 @@ dégrader silencieusement.
 - **Données de démonstration** : une édition sur vingt (15 éditions) est une acquisition récente jamais prêtée,
   pour que cette liste ne soit pas vide. La sélection n'utilise pas Faker et ne change pas les adhérents de
   démonstration.
+
+## 2026-12-01 — Niveau 4 : import Open Library
+
+Application de la réponse à la question 5 (Open Library préremplit, le catalogue prévaut).
+
+- **API Books** (`/api/books?bibkeys=ISBN:…&format=json&jscmd=data`) : un seul appel donne le titre, le
+  sous-titre, les auteurs (noms complets), l'éditeur, la date, les pages, la couverture et la clé `/books/OL…M`.
+  Cette API ne donne pas la langue de façon fiable : on met `fr` par défaut, à vérifier dans le formulaire. Elle ne
+  distingue pas les BD : on met le support « Livre » par défaut.
+- **Conditions d'Open Library** : un client HTTP dédié (`openlibrary.client`) envoie un User-Agent identifiable
+  (`OPENLIBRARY_APP_NAME` et `OPENLIBRARY_CONTACT_EMAIL`, adresse factice dans `.env`, vraie adresse dans
+  `.env.local`), avec un timeout de 5 s et une durée maximale de 10 s.
+  - **Pas de rafale** : deux vrais appels sont espacés d'au moins `OPENLIBRARY_MIN_INTERVAL_MS` (1 s). La pause est
+    gérée par le client, avec l'horloge Symfony (testable). Une réponse servie par le cache n'attend pas.
+  - **Cache** : 7 jours pour une fiche trouvée, 1 jour pour un ISBN inconnu (il peut être ajouté entre-temps). Les
+    erreurs ne sont jamais mises en cache.
+- **Erreurs** : un timeout, une erreur réseau, un code HTTP d'erreur ou un JSON invalide donnent le même message
+  (« Open Library ne répond pas pour le moment… ») ; le détail technique part dans les logs. Dans un lot, l'ISBN
+  concerné est marqué « Erreur » et les suivants sont traités.
+- **ISBN** : on accepte 10 ou 13 chiffres, avec ou sans tirets ni espaces, avec `X` ou `x`. La clé de contrôle est
+  vérifiée, et on stocke toujours l'ISBN-13. Un ISBN-10 est converti avec le préfixe 978.
+- **Champs obligatoires** : titre, auteurs, éditeur, année et pages. S'il en manque un, la fiche est marquée
+  `toComplete` (« à compléter »). La couverture est facultative. Le drapeau se décoche à la main, car le
+  bibliothécaire peut savoir qu'une donnée n'existe pas.
+- **Textes en Unicode composé (NFC)** : Open Library envoie parfois les accents décomposés (« e » + accent
+  combinant). On les recompose avant de les stocker, sinon la recherche et les comparaisons échouent.
+- **Sous-titre** : il fait partie du titre de l'édition (« La nuit sacrée : roman »). L'œuvre est recherchée par le
+  titre seul.
+- **Rapprochement des noms** (correction validée le 2026-12-01, à cause des noms à particule du fonds : Tahar Ben
+  Jelloun, Ibn Battuta, Antoine de Saint-Exupéry…) :
+  - **Réutilisation, sans découpage** : le nom complet normalisé d'Open Library (minuscules, sans accents ni
+    ponctuation) est comparé à « prénom nom » **et** à « nom prénom » de chaque contributeur existant. Les données
+    de démonstration rangent Saint-Exupéry en nom « Saint-Exupéry » et prénom « Antoine de » : il est quand même
+    retrouvé. Si Open Library ne donne que le nom (« Ben Jelloun »), le contributeur est réutilisé seulement si
+    un seul contributeur porte ce nom.
+  - **Création, avec découpage** : le dernier mot est le nom de famille. Les particules qui le précèdent (ben, ibn,
+    el, al, de, du, des, le, la, van, von, da, di) en font partie : « Antoine de Saint-Exupéry » donne Antoine /
+    de Saint-Exupéry, et « Ibn Battuta » donne un nom sans prénom. Le formulaire signale « existant » ou
+    « nouveau » pour chaque auteur avant l'enregistrement.
+  - **Éditeur** : on ignore les préfixes « Éditions », « Éditions du / de la / des » (« Editions du Seuil » =
+    « Seuil »).
+  - **Œuvre** : elle est réutilisée si elle a le même titre (ou titre original) normalisé **et** le même premier
+    auteur. Sinon, on crée une nouvelle œuvre avec les auteurs dans l'ordre d'Open Library. Les auteurs d'une œuvre
+    réutilisée ne sont pas modifiés.
+- **ISBN déjà au catalogue** : on compare titre, auteurs, éditeur, année, pages et couverture. Une différence
+  limitée à la casse, aux accents ou à la ponctuation est ignorée, et un champ vide côté Open Library n'est jamais
+  proposé, pour ne rien effacer. Aucune case n'est cochée par défaut. Remplacer les auteurs modifie l'œuvre, donc
+  toutes ses éditions ; l'écran le rappelle. Valider enregistre aussi `openLibraryKey`.
+- **Lot** : 50 ISBN au maximum (au-delà, environ une minute d'attente à cause de la pause, et un risque de
+  dépasser le délai d'une requête web) ; la commande `app:openlibrary:import` applique la même limite. Les lignes
+  vides et celles commençant par `#` sont ignorées. Pour un CSV, on lit la première colonne. Un même ISBN écrit
+  deux fois (avec ou sans tirets, ISBN-10 ou 13) n'est traité qu'une fois.
+  - Les fiches sont créées sans relecture : celles qui ont des champs manquants sont marquées « à compléter ».
+  - Une fiche déjà présente n'est **jamais** modifiée par un lot : la mise à jour se fait fiche par fiche (bouton
+    « Comparer avec Open Library »), parce que c'est au bibliothécaire de choisir.
+  - Un ISBN introuvable renvoie vers la saisie manuelle.
+- **Tests sans réseau** : de vraies réponses, enregistrées le 2026-12-01, sont stockées dans
+  `tests/Fixtures/openlibrary/`. Elles couvrent une fiche complète, une fiche sans année ni pages, un livre à
+  quatre auteurs, un ISBN inconnu et des accents décomposés. En environnement de test,
+  `framework.http_client.mock_response_factory` remplace **tout** client HTTP : un test ne peut pas appeler
+  Internet par erreur.
