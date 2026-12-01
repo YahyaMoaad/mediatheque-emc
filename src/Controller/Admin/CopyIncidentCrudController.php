@@ -6,6 +6,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\CopyIncident;
 use App\Enum\IncidentType;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -30,6 +32,12 @@ final class CopyIncidentCrudController extends AbstractCrudController
             ->setEntityLabelInPlural('Pertes et dégradations')
             ->setSearchFields(['copy.barcode', 'description'])
             ->setDefaultSort(['declaredAt' => 'DESC']);
+    }
+
+    /** Incidents are declared from a copy or a loan (IncidentService), never typed in. */
+    public function configureActions(Actions $actions): Actions
+    {
+        return $actions->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE);
     }
 
     public function configureFilters(Filters $filters): Filters

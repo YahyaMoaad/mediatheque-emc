@@ -6,6 +6,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Edition;
 use App\Enum\MediaType;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -35,6 +37,13 @@ final class EditionCrudController extends AbstractCrudController
             ->setEntityLabelInPlural('Éditions')
             ->setSearchFields(['title', 'isbn13', 'work.title', 'publisher.name'])
             ->setDefaultSort(['title' => 'ASC']);
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        // Shortcut to the reservation form, with this edition preselected.
+        return $actions->add(Crud::PAGE_INDEX, Action::new('reserve', 'Réserver', 'fa fa-bookmark')
+            ->linkToRoute('admin_reservation_reserve', static fn (Edition $edition): array => ['edition' => $edition->getId()]));
     }
 
     public function configureFilters(Filters $filters): Filters
