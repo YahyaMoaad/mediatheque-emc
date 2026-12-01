@@ -21,14 +21,11 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final class FixturesConsistencyTest extends KernelTestCase
 {
-    use LoadsDemoFixtures;
-
     private Connection $db;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        self::loadDemoFixtures(self::getContainer());
         $this->db = self::getContainer()->get(Connection::class);
     }
 

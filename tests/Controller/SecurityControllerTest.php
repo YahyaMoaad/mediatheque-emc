@@ -13,14 +13,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SecurityControllerTest extends WebTestCase
 {
-    use LoadsDemoFixtures;
-
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        self::loadDemoFixtures(self::getContainer());
     }
 
     public function testLoginPageIsDisplayed(): void

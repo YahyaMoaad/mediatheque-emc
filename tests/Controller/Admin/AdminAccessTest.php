@@ -16,8 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AdminAccessTest extends WebTestCase
 {
-    use LoadsDemoFixtures;
-
     /** CRUD index pages open to librarians. */
     private const LIBRARIAN_PAGES = [
         'work', 'edition', 'contributor', 'contribution', 'publisher',
@@ -34,7 +32,6 @@ final class AdminAccessTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        self::loadDemoFixtures(self::getContainer());
     }
 
     public function testAnonymousIsRedirectedToLogin(): void
