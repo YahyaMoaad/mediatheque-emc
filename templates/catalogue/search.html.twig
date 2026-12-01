@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-3">Catalogue</h1>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            {{ include('catalogue/_search_form.html.twig') }}
+        </div>
+    </div>
+
+    <p class="text-muted" id="result-count">
+        {% if results.total == 0 %}
+            Aucun document ne correspond à votre recherche.
+        {% else %}
+            {{ results.total }} document{{ results.total > 1 ? 's' }}
+            {%- if results.pages > 1 %} — page {{ results.page }} sur {{ results.pages }}{% endif %}
+        {% endif %}
+    </p>
+
+    <ul class="list-group shadow-sm" id="results">
+        {% for edition in results.items %}
+            {% set count = available[edition.id] ?? 0 %}
+            <li class="list-group-item d-flex gap-3 align-items-start py-3">
+                {{ include('catalogue/_cover.html.twig', {class: 'cover-thumb'}) }}
+                <div class="flex-grow-1">
+                    <a href="{{ path('catalogue_edition', {id: edition.id}) }}" class="fw-semibold text-decoration-none result-title">{{ edition.title }}</a>
+                    <div class="small text-muted">
+                        {{ (names[edition.work.id] ?? [])|join(', ') }}
+                    </div>
+                    <div class="small text-muted">
+                        {{ edition.mediaType.label }}
+                        {%- if edition.publisher %} · {{ edition.publisher.name }}{% endif %}
+                        {%- if edition.publishedYear %} · {{ edition.publishedYear }}{% endif %}
+                        {%- if edition.isbn13 %} · ISBN {{ edition.isbn13 }}{% endif %}
+                    </div>
+                </div>
+                <span class="badge {{ count > 0 ? 'text-bg-success' : 'text-bg-secondary' }} text-nowrap">
+                    {{ count > 0 ? count ~ ' disponible' ~ (count > 1 ? 's') : 'Indisponible' }}
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {{ include('_pagination.html.twig', {page: results.page, pages: results.pages, route: 'catalogue_search'}) }}
+{% endblock %}

@@ -1,0 +1,8 @@
+{# Cover of an edition, or a placeholder by media type. Variables: edition, class ('cover' or 'cover-thumb'). #}
+{% if edition.coverUrl %}
+    <img src="{{ edition.coverUrl }}" alt="Couverture : {{ edition.title }}" class="{{ class }}" loading="lazy">
+{% else %}
+    <div class="{{ class }} cover-placeholder" role="img" aria-label="Pas de couverture">
+        {{ {BOOK: '📖', COMIC: '💬', DVD: '📀'}[edition.mediaType.value] ?? '📖' }}
+    </div>
+{% endif %}

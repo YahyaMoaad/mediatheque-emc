@@ -22,7 +22,9 @@
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <div class="collapse navbar-collapse" id="main-nav">
+                        {% set route = app.request.attributes.get('_route', '') %}
                         <ul class="navbar-nav me-auto">
+                            <li class="nav-item"><a class="nav-link {{ route starts with 'catalogue' ? 'active' }}" href="{{ path('catalogue_search') }}">Catalogue</a></li>
                             {% if is_granted('ROLE_LIBRARIAN') %}
                                 <li class="nav-item"><a class="nav-link" href="{{ path('admin') }}">Back-office</a></li>
                             {% endif %}

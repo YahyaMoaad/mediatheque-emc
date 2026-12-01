@@ -17,4 +17,40 @@ class ContributionRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Contribution::class);
     }
+
+    /**
+     * Names credited on each work (authors, directors…), in display order. One query for a whole result page.
+     *
+     * @param list<int> $workIds
+     *
+     * @return array<int, list<string>> work id => contributor names
+     */
+    public function namesByWork(array $workIds): array
+    {
+        if ([] === $workIds) {
+            return [];
+        }
+
+        /** @var list<Contribution> $contributions */
+        $contributions = $this->createQueryBuilder('c')
+            ->addSelect('k')
+            ->join('c.contributor', 'k')
+            ->where('c.work IN (:ids)')
+            ->setParameter('ids', $workIds)
+            ->orderBy('c.position', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $names = [];
+        foreach ($contributions as $contribution) {
+            $name = $contribution->getContributor()->getFullName();
+            $workId = $contribution->getWork()->getId();
+            if (!\in_array($name, $names[$workId] ?? [], true)) {
+                $names[$workId][] = $name;
+            }
+        }
+
+        return $names;
+    }
 }

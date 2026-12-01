@@ -22,6 +22,10 @@
                         <input type="password" class="form-control" name="_password" id="password" autocomplete="current-password" required>
                     </div>
 
+                    {% set target = app.request.query.get('_target_path', '') %}
+                    {% if target starts with '/' and not (target starts with '//') %}
+                        <input type="hidden" name="_target_path" value="{{ target }}">
+                    {% endif %}
                     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
 
                     <button type="submit" class="btn btn-primary w-100">Se connecter</button>

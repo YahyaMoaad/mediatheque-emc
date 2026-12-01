@@ -6,12 +6,36 @@
         <p class="lead text-muted mb-4">
             Médiathèque Talborjt et Médiathèque Dakhla : livres, bandes dessinées et DVD.
         </p>
-        {% block home_actions %}
-            {% if is_granted('ROLE_LIBRARIAN') %}
-                <a class="btn btn-primary" href="{{ path('admin') }}">Accéder au back-office</a>
-            {% elseif not app.user %}
-                <a class="btn btn-primary" href="{{ path('app_login') }}">Se connecter</a>
-            {% endif %}
-        {% endblock %}
+        {{ include('catalogue/_search_form.html.twig') }}
     </section>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5">Explorer le catalogue</h2>
+                    <p class="text-muted">Consultez la disponibilité des documents dans chaque médiathèque, sans compte.</p>
+                    <a class="btn btn-outline-primary" href="{{ path('catalogue_search') }}">Parcourir le catalogue</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    {% if is_granted('ROLE_LIBRARIAN') %}
+                        <h2 class="h5">Espace professionnel</h2>
+                        <p class="text-muted">Prêts, retours, réservations, transferts et statistiques.</p>
+                        <a class="btn btn-primary" href="{{ path('admin') }}">Accéder au back-office</a>
+                    {% elseif app.user %}
+                        <h2 class="h5">Bienvenue</h2>
+                        <p class="text-muted mb-0">Vous êtes connecté.</p>
+                    {% else %}
+                        <h2 class="h5">Vous êtes adhérent ?</h2>
+                        <p class="text-muted">Connectez-vous pour réserver, prolonger vos prêts et suivre votre compte.</p>
+                        <a class="btn btn-primary" href="{{ path('app_login') }}">Se connecter</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

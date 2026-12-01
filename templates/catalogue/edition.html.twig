@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ edition.title }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <nav aria-label="Fil d'Ariane" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('catalogue_search') }}">Catalogue</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ edition.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-md-4 col-lg-3 text-center text-md-start">
+            {{ include('catalogue/_cover.html.twig', {class: 'cover'}) }}
+        </div>
+
+        <div class="col-md-8 col-lg-9">
+            <span class="badge text-bg-light border mb-2">{{ edition.mediaType.label }}</span>
+            <h1 class="h2">{{ edition.title }}</h1>
+            {% if work.originalTitle and work.originalTitle != edition.title %}
+                <p class="text-muted mb-2">Titre original : <em>{{ work.originalTitle }}</em></p>
+            {% endif %}
+
+            {% set credits = work.contributions|merge(edition.contributions) %}
+            {% if credits is not empty %}
+                <ul class="list-unstyled mb-3" id="contributors">
+                    {% for contribution in credits %}
+                        <li>
+                            <span class="fw-semibold">{{ contribution.contributor.fullName }}</span>
+                            <span class="text-muted">— {{ contribution.role.label }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <dl class="row small mb-3">
+                {% if edition.publisher %}
+                    <dt class="col-sm-3">Éditeur</dt><dd class="col-sm-9">{{ edition.publisher.name }}</dd>
+                {% endif %}
+                {% if edition.publishedYear %}
+                    <dt class="col-sm-3">Année</dt><dd class="col-sm-9">{{ edition.publishedYear }}</dd>
+                {% endif %}
+                <dt class="col-sm-3">Langue</dt><dd class="col-sm-9">{{ edition.language|upper }}</dd>
+                {% if edition.isbn13 %}
+                    <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">{{ edition.isbn13 }}</dd>
+                {% endif %}
+                {% if edition.pages %}
+                    <dt class="col-sm-3">Pages</dt><dd class="col-sm-9">{{ edition.pages }}</dd>
+                {% endif %}
+                {% if edition.durationMinutes %}
+                    <dt class="col-sm-3">Durée</dt><dd class="col-sm-9">{{ edition.durationMinutes }} min</dd>
+                {% endif %}
+            </dl>
+
+            {% if work.summary %}
+                <p>{{ work.summary }}</p>
+            {% endif %}
+
+            <section class="card shadow-sm mt-4" id="availability">
+                <div class="card-body">
+                    <h2 class="h5">Disponibilité</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-2">
+                            <thead>
+                                <tr><th>Site</th><th class="text-end">Exemplaires</th><th class="text-end">En rayon</th><th class="text-end">En prêt</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for row in availability %}
+                                    <tr>
+                                        <td>{{ row.siteName }}</td>
+                                        <td class="text-end">{{ row.total }}</td>
+                                        <td class="text-end">
+                                            <span class="badge {{ row.available > 0 ? 'text-bg-success' : 'text-bg-secondary' }}">{{ row.available }}</span>
+                                        </td>
+                                        <td class="text-end">{{ row.onLoan }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        {% if copiesTotal == 0 %}
+                            Aucun exemplaire empruntable pour le moment.
+                        {% elseif availableTotal == 0 and nextDueOn %}
+                            Prochain retour prévu le {{ nextDueOn|date('d/m/Y') }}.
+                        {% endif %}
+                        {{ queueLength }} réservation{{ queueLength > 1 ? 's' }} en attente.
+                    </p>
+
+                    {% block reserve %}
+                        {% if not app.user %}
+                            <p class="mt-3 mb-0">
+                                <a href="{{ path('app_login', {_target_path: app.request.requestUri}) }}">Connectez-vous</a> pour réserver ce document.
+                            </p>
+                        {% endif %}
+                    {% endblock %}
+                </div>
+            </section>
+        </div>
+    </div>
+
+    {% if otherEditions is not empty %}
+        <section class="mt-5" id="other-editions">
+            <h2 class="h5">Autres éditions de cette œuvre</h2>
+            <ul class="list-group shadow-sm">
+                {% for other in otherEditions %}
+                    <li class="list-group-item">
+                        <a href="{{ path('catalogue_edition', {id: other.id}) }}">{{ other.title }}</a>
+                        <span class="small text-muted">
+                            — {{ other.mediaType.label }}
+                            {%- if other.publisher %} · {{ other.publisher.name }}{% endif %}
+                            {%- if other.publishedYear %} · {{ other.publishedYear }}{% endif %}
+                            · {{ other.language|upper }}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endblock %}

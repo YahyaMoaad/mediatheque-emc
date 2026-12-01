@@ -1,0 +1,29 @@
+{# Search form. Variables: query (CatalogueQuery or null), mediaTypes, sites. #}
+<form method="get" action="{{ path('catalogue_search') }}" class="row g-2 align-items-end" role="search">
+    <div class="col-12 col-lg-6">
+        <label for="catalogue-q" class="form-label">Titre, auteur, réalisateur ou ISBN</label>
+        <input type="search" class="form-control" id="catalogue-q" name="q" value="{{ query.text ?? '' }}"
+               placeholder="Ex. : Camus, Le Petit Prince, 978-2-07…">
+    </div>
+    <div class="col-6 col-lg-2">
+        <label for="catalogue-type" class="form-label">Type</label>
+        <select class="form-select" id="catalogue-type" name="type">
+            <option value="">Tous</option>
+            {% for type in mediaTypes %}
+                <option value="{{ type.value }}" {{ query and query.type == type ? 'selected' }}>{{ type.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-6 col-lg-2">
+        <label for="catalogue-site" class="form-label">Site</label>
+        <select class="form-select" id="catalogue-site" name="site">
+            <option value="">Tous</option>
+            {% for site in sites %}
+                <option value="{{ site.id }}" {{ query and query.siteId == site.id ? 'selected' }}>{{ site.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-12 col-lg-2 d-grid">
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+    </div>
+</form>
