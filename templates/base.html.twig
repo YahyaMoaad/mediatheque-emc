@@ -30,6 +30,7 @@
                             {% endif %}
                             {% if is_granted('ROLE_LIBRARIAN') %}
                                 <li class="nav-item"><a class="nav-link" href="{{ path('admin') }}">Back-office</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{{ path('admin_statistics') }}">Statistiques</a></li>
                             {% endif %}
                         </ul>
                         <ul class="navbar-nav align-items-lg-center gap-lg-2">

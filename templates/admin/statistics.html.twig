@@ -1,0 +1,102 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% macro rate_table(id, title, lines) %}
+    <div class="card h-100">
+        <div class="card-body">
+            <h3 class="h6">{{ title }}</h3>
+            <table class="table table-sm mb-0" id="{{ id }}">
+                <thead>
+                    <tr><th></th><th class="text-end">Prêts</th><th class="text-end">Exemplaires</th><th class="text-end">Rotation</th></tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr data-label="{{ line.label }}">
+                            <td>{{ line.label }}</td>
+                            <td class="text-end" data-loans="{{ line.loans }}">{{ line.loans|number_format(0, ',', ' ') }}</td>
+                            <td class="text-end" data-copies="{{ line.copies }}">{{ line.copies|number_format(0, ',', ' ') }}</td>
+                            <td class="text-end fw-semibold">{{ line.rate|number_format(2, ',', ' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endmacro %}
+
+{% block page_title %}Statistiques{% endblock %}
+
+{% block main %}
+    {{ include('admin/_counters.html.twig') }}
+
+    <form method="get" action="{{ path('admin_statistics') }}" class="row g-2 align-items-end mt-4" id="period-form">
+        <div class="col-auto">
+            <label for="from" class="form-label">Du</label>
+            <input type="date" class="form-control" id="from" name="from" value="{{ from|date('Y-m-d') }}">
+        </div>
+        <div class="col-auto">
+            <label for="to" class="form-label">Au</label>
+            <input type="date" class="form-control" id="to" name="to" value="{{ to|date('Y-m-d') }}">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Mettre à jour</button>
+        </div>
+    </form>
+
+    <section class="mt-4" id="turnover">
+        <h2 class="h5">Taux de rotation du {{ from|date('d/m/Y') }} au {{ to|date('d/m/Y') }}</h2>
+        <p class="text-muted small">
+            Nombre de prêts commencés sur la période ÷ nombre d'exemplaires du fonds (acquis avant la fin de la période,
+            hors retirés). Par site : site propriétaire de l'exemplaire, quel que soit le site du prêt.
+        </p>
+        <div class="row g-3">
+            <div class="col-lg-4">{{ _self.rate_table('turnover-global', 'Réseau', [turnover.global]) }}</div>
+            <div class="col-lg-4">{{ _self.rate_table('turnover-site', 'Par site', turnover.bySite) }}</div>
+            <div class="col-lg-4">{{ _self.rate_table('turnover-type', 'Par type de document', turnover.byType) }}</div>
+        </div>
+    </section>
+
+    <section class="mt-5" id="top">
+        <h2 class="h5">Les 10 œuvres les plus empruntées sur la période</h2>
+        {% if top is empty %}
+            <p class="text-muted">Aucun prêt sur la période.</p>
+        {% else %}
+            <table class="table table-sm align-middle">
+                <thead><tr><th>#</th><th>Œuvre</th><th>Contributeurs</th><th class="text-end">Prêts</th></tr></thead>
+                <tbody>
+                    {% for row in top %}
+                        <tr data-work="{{ row.workId }}">
+                            <td>{{ loop.index }}</td>
+                            <td><a href="{{ path('catalogue_search', {q: row.title}) }}">{{ row.title }}</a></td>
+                            <td class="text-muted">{{ (names[row.workId] ?? [])|join(', ') }}</td>
+                            <td class="text-end fw-semibold" data-loans="{{ row.loans }}">{{ row.loans }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    <section class="mt-5" id="never-borrowed">
+        <h2 class="h5">Éditions jamais empruntées <span class="badge bg-secondary" id="never-total">{{ never.total }}</span></h2>
+        <p class="text-muted small">Depuis leur entrée au catalogue, toutes périodes confondues. Les plus anciennes acquisitions d'abord.</p>
+        {% if never.total == 0 %}
+            <p class="text-muted">Toutes les éditions ont été empruntées au moins une fois.</p>
+        {% else %}
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Édition</th><th>Type</th><th>Année</th><th class="text-end">Exemplaires</th><th>Première acquisition</th></tr></thead>
+                <tbody>
+                    {% for row in never.items %}
+                        <tr data-edition="{{ row.id }}">
+                            <td><a href="{{ path('catalogue_edition', {id: row.id}) }}">{{ row.title }}</a></td>
+                            <td>{{ row.mediaType.label }}</td>
+                            <td>{{ row.publishedYear ?? '—' }}</td>
+                            <td class="text-end">{{ row.copies }}</td>
+                            <td>{{ row.acquiredOn ? row.acquiredOn|date('d/m/Y') : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {{ include('_pagination.html.twig', {page: never.page, pages: never.pages, route: 'admin_statistics'}) }}
+        {% endif %}
+    </section>
+{% endblock %}

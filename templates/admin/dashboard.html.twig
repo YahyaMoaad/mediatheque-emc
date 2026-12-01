@@ -3,20 +3,10 @@
 {% block page_title %}Tableau de bord{% endblock %}
 
 {% block main %}
-    <div class="row g-3">
-        {% for stat in stats %}
-            <div class="col-6 col-md-3">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="text-muted small">{{ stat[0] }}</div>
-                        <div class="fs-3 fw-semibold {{ stat[2] ? 'text-' ~ stat[2] : '' }}">{{ stat[1]|number_format(0, ',', ' ') }}</div>
-                    </div>
-                </div>
-            </div>
-        {% endfor %}
-    </div>
+    {{ include('admin/_counters.html.twig', {counters: stats}) }}
     <p class="text-muted mt-4">
         Prêts, retours, prolongations, réservations, transferts, pertes et dégradations passent par les actions
         dédiées (« Prêter », « Retour », « Réserver »…), qui appliquent les règles de la formule de chaque adhérent.
+        Taux de rotation et documents les plus empruntés : voir <a href="{{ path('admin_statistics') }}">Statistiques</a>.
     </p>
 {% endblock %}

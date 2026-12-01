@@ -1,0 +1,13 @@
+{# Counter cards. Variable: counters (list of {label, value, tone}). #}
+<div class="row g-3">
+    {% for counter in counters %}
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">{{ counter.label }}</div>
+                    <div class="fs-3 fw-semibold {{ counter.tone ? 'text-' ~ counter.tone }}">{{ counter.value|number_format(0, ',', ' ') }}</div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
