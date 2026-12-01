@@ -45,6 +45,16 @@ final class OpenLibraryClientTest extends KernelTestCase
         self::assertSame(['Thomas H. Cormen', 'Charles E. Leiserson', 'Ronald L. Rivest', 'Clifford Stein'], $book?->authors);
     }
 
+    public function testDecomposedAccentsAreStoredComposed(): void
+    {
+        $raw = json_decode((string) file_get_contents(RecordedResponses::DIR.'/9782020097161.json'), true)['ISBN:9782020097161']['title'];
+        self::assertSame("La nuit sacre\u{0301}e", $raw, 'The recorded answer uses a combining accent.');
+
+        $book = $this->client()->fetch('9782020097161');
+        self::assertSame("La nuit sacr\u{00E9}e", $book?->title);
+        self::assertSame("La nuit sacr\u{00E9}e : roman", $book->fullTitle());
+    }
+
     public function testParsesADayMonthYearDate(): void
     {
         self::assertSame(1972, $this->client()->fetch('9782070360024')?->publishedYear); // « 07-01-1972 »

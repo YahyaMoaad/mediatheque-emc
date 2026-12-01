@@ -73,6 +73,10 @@ class Edition
     #[Assert\Length(max: 50)]
     private ?string $openLibraryKey = null;
 
+    /** Created from incomplete Open Library data: a librarian fills in the missing fields, then unticks it. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $toComplete = false;
+
     /** @var Collection<int, Contribution> */
     #[ORM\OneToMany(targetEntity: Contribution::class, mappedBy: 'edition')]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -227,6 +231,18 @@ class Edition
     public function setOpenLibraryKey(?string $openLibraryKey): static
     {
         $this->openLibraryKey = $openLibraryKey;
+
+        return $this;
+    }
+
+    public function isToComplete(): bool
+    {
+        return $this->toComplete;
+    }
+
+    public function setToComplete(bool $toComplete): static
+    {
+        $this->toComplete = $toComplete;
 
         return $this;
     }

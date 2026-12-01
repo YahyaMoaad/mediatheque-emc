@@ -1,0 +1,22 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block page_title %}Importer depuis Open Library{% endblock %}
+
+{% block main %}
+    <p class="text-muted">
+        Saisissez l'ISBN : la fiche est préremplie depuis Open Library, vous la vérifiez avant de l'enregistrer.
+        Si l'ISBN est déjà au catalogue, les différences s'affichent et vous choisissez les champs à mettre à jour.
+    </p>
+    <div class="card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_row(form.isbn) }}
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary"><i class="fa fa-magnifying-glass"></i> Rechercher</button>
+                    <a href="{{ path('admin_edition_new') }}" class="btn btn-link">Saisir une fiche à la main</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

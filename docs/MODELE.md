@@ -57,6 +57,7 @@ erDiagram
         int durationMinutes "nullable (DVD)"
         string coverUrl "nullable"
         string openLibraryKey "nullable (niveau 4)"
+        bool toComplete "import Open Library incomplet"
     }
     PUBLISHER {
         int id PK
@@ -214,6 +215,9 @@ Le type de support est sur l'édition, car une même œuvre peut exister sur plu
 (BD ou film tiré d'un roman) est en revanche une **autre œuvre**, avec d'autres créateurs.
 L'éditeur est une entité (`Publisher`) pour éviter les doublons (« Gallimard » / « Éditions Gallimard ») et
 faciliter le rapprochement avec Open Library.
+
+Une édition créée depuis Open Library avec des champs manquants est marquée `toComplete` (« à compléter ») ; un
+bibliothécaire la décoche une fois la fiche complétée. `openLibraryKey` garde l'origine des données.
 
 ### Contributeurs
 L'association `Contribution(contributeur, rôle, position)` gère plusieurs auteurs ordonnés et plusieurs rôles.

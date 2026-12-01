@@ -1,0 +1,80 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block page_title %}Nouvelle fiche : ISBN {{ book.isbn13 }}{% endblock %}
+
+{% block main %}
+    <p class="text-muted">
+        Données préremplies depuis Open Library : vérifiez-les et corrigez-les avant d'enregistrer. Rien n'est écrit
+        dans le catalogue avant votre validation.
+    </p>
+
+    {% if missing is not empty %}
+        <div class="alert alert-warning" id="missing-fields">
+            Open Library ne fournit pas : <strong>{{ missing|join(', ') }}</strong>.
+            Complétez ces champs si vous les connaissez ; sinon la fiche sera marquée « à compléter ».
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    {{ form_start(form) }}
+                        {{ form_widget(form) }}
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="submit" class="btn btn-primary">Enregistrer la fiche</button>
+                            <a href="{{ path('admin_edition_import_isbn') }}" class="btn btn-secondary">Annuler</a>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-body" id="catalogue-matches">
+                    <h2 class="h6">Rapprochement avec le catalogue</h2>
+                    <dl class="mb-0">
+                        <dt>Œuvre</dt>
+                        <dd>
+                            {% if preview.work %}
+                                <span class="badge bg-success">existante</span> {{ preview.work.title }}
+                                <div class="small text-muted">La nouvelle édition y sera rattachée.</div>
+                            {% else %}
+                                <span class="badge bg-info">nouvelle</span>
+                            {% endif %}
+                        </dd>
+                        <dt>Auteurs</dt>
+                        <dd>
+                            {% for name, contributor in preview.authors %}
+                                <div>
+                                    {% if contributor %}
+                                        <span class="badge bg-success">existant</span> {{ contributor.fullName }}
+                                    {% else %}
+                                        <span class="badge bg-info">nouveau</span> {{ name }}
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted">Aucun</span>
+                            {% endfor %}
+                        </dd>
+                        <dt>Éditeur</dt>
+                        <dd class="mb-0">
+                            {% if preview.publisher %}
+                                <span class="badge bg-success">existant</span> {{ preview.publisher.name }}
+                            {% elseif book.publisher %}
+                                <span class="badge bg-info">nouveau</span> {{ book.publisher }}
+                            {% else %}
+                                <span class="text-muted">Aucun</span>
+                            {% endif %}
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+            {% if book.coverUrl %}
+                <img src="{{ book.coverUrl }}" alt="Couverture : {{ book.fullTitle }}" class="img-thumbnail" style="max-width: 180px" referrerpolicy="no-referrer">
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

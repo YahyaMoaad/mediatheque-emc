@@ -1,0 +1,64 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Déjà au catalogue : ISBN {{ book.isbn13 }}{% endblock %}
+
+{% block main %}
+    <p>
+        <a href="{{ path('admin_edition_detail', {entityId: edition.id}) }}">{{ edition.title }}</a> est déjà au catalogue.
+        La fiche du catalogue prévaut : cochez seulement les champs à remplacer par la valeur d'Open Library.
+    </p>
+
+    <div class="card">
+        <div class="card-body">
+            {% if diffs is empty %}
+                <p class="mb-3" id="no-diff">Aucune différence : Open Library ne contient rien de plus que le catalogue.</p>
+                <a href="{{ path('admin_edition_detail', {entityId: edition.id}) }}" class="btn btn-secondary">Retour à la fiche</a>
+            {% else %}
+                {{ form_start(form) }}
+                    <div class="table-responsive">
+                        <table class="table align-middle" id="diffs">
+                            <thead>
+                                <tr><th>Mettre à jour</th><th>Champ</th><th>Catalogue</th><th>Open Library</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for diff in diffs %}
+                                    {% set checkbox = form.fields[loop.index0] %}
+                                    <tr data-field="{{ diff.field }}">
+                                        <td>
+                                            <input type="checkbox" class="form-check-input" id="{{ checkbox.vars.id }}"
+                                                   name="{{ checkbox.vars.full_name }}" value="{{ checkbox.vars.value }}"
+                                                   {{ checkbox.vars.checked ? 'checked' }}>
+                                            {% do checkbox.setRendered %}
+                                        </td>
+                                        <td><label for="{{ checkbox.vars.id }}">{{ diff.label }}</label></td>
+                                        <td>
+                                            {% if diff.catalogue is null %}
+                                                <span class="text-muted fst-italic">vide</span>
+                                            {% elseif diff.field == 'coverUrl' %}
+                                                <img src="{{ diff.catalogue }}" alt="" style="max-height: 90px" referrerpolicy="no-referrer">
+                                            {% else %}
+                                                {{ diff.catalogue }}
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if diff.field == 'coverUrl' %}
+                                                <img src="{{ diff.openLibrary }}" alt="" style="max-height: 90px" referrerpolicy="no-referrer">
+                                            {% else %}
+                                                <strong>{{ diff.openLibrary }}</strong>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted">Les auteurs sont ceux de l'œuvre : les remplacer modifie toutes ses éditions.</p>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Mettre à jour les champs cochés</button>
+                        <a href="{{ path('admin_edition_detail', {entityId: edition.id}) }}" class="btn btn-secondary">Garder le catalogue</a>
+                    </div>
+                {{ form_end(form) }}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
