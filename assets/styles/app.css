@@ -79,3 +79,54 @@ main {
 .cover-thumb.cover-placeholder {
     font-size: 1.25rem;
 }
+
+/*
+ * Tables of the member area: on phones, each row becomes a card and each cell shows its column label
+ * (data-label) on the left. Cells without a label (document title, actions) take the full width.
+ */
+@media (max-width: 575.98px) {
+    .table-stack thead {
+        display: none;
+    }
+
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr,
+    .table-stack td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .table-stack tr:last-child {
+        border-bottom: 0;
+    }
+
+    .table-stack > :not(caption) > * > td {
+        padding: 0.2rem 0.25rem;
+        border-bottom: 0;
+        text-align: left !important;
+    }
+
+    .table-stack > :not(caption) > * > td[data-label] {
+        position: relative;
+        padding-left: 8rem;
+    }
+
+    .table-stack td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0.25rem;
+        width: 7.5rem;
+        font-weight: 600;
+        color: var(--bs-secondary-color);
+    }
+
+    .table-stack td:not([data-label]):last-child:has(form) {
+        padding-top: 0.5rem;
+    }
+}
