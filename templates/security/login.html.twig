@@ -3,21 +3,30 @@
 {% block title %}Connexion – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <form method="post" class="card login-form">
-        <h1>Connexion</h1>
+    <div class="row justify-content-center">
+        <div class="col-sm-10 col-md-7 col-lg-5">
+            <form method="post" class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h3 mb-3">Connexion</h1>
 
-        {% if error %}
-            <p class="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
-        {% endif %}
+                    {% if error %}
+                        <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                    {% endif %}
 
-        <label for="username">Adresse email</label>
-        <input type="email" value="{{ last_username }}" name="_username" id="username" autocomplete="email" required autofocus>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Adresse email</label>
+                        <input type="email" class="form-control" value="{{ last_username }}" name="_username" id="username" autocomplete="email" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" class="form-control" name="_password" id="password" autocomplete="current-password" required>
+                    </div>
 
-        <label for="password">Mot de passe</label>
-        <input type="password" name="_password" id="password" autocomplete="current-password" required>
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
 
-        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-
-        <button type="submit">Se connecter</button>
-    </form>
+                    <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+                </div>
+            </form>
+        </div>
+    </div>
 {% endblock %}

@@ -1,0 +1,32 @@
+{#
+    Pagination links that keep the current query string and route parameters.
+    Variables: page (current, 1-based), pages (total), route.
+#}
+{% if pages > 1 %}
+    {% set params = app.request.query.all|merge(app.request.attributes.get('_route_params')) %}
+    {% set first = max(1, page - 2) %}
+    {% set last = min(pages, page + 2) %}
+    <nav aria-label="Pagination" class="mt-4">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item {{ page <= 1 ? 'disabled' }}">
+                <a class="page-link" href="{{ path(route, params|merge({page: page - 1})) }}" aria-label="Page précédente">&laquo;</a>
+            </li>
+            {% if first > 1 %}
+                <li class="page-item"><a class="page-link" href="{{ path(route, params|merge({page: 1})) }}">1</a></li>
+                {% if first > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+            {% endif %}
+            {% for p in first..last %}
+                <li class="page-item {{ p == page ? 'active' }}">
+                    <a class="page-link" href="{{ path(route, params|merge({page: p})) }}">{{ p }}</a>
+                </li>
+            {% endfor %}
+            {% if last < pages %}
+                {% if last < pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                <li class="page-item"><a class="page-link" href="{{ path(route, params|merge({page: pages})) }}">{{ pages }}</a></li>
+            {% endif %}
+            <li class="page-item {{ page >= pages ? 'disabled' }}">
+                <a class="page-link" href="{{ path(route, params|merge({page: page + 1})) }}" aria-label="Page suivante">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+{% endif %}
