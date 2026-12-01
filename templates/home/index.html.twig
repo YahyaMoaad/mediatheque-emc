@@ -26,6 +26,10 @@
                         <h2 class="h5">Espace professionnel</h2>
                         <p class="text-muted">Prêts, retours, réservations, transferts et statistiques.</p>
                         <a class="btn btn-primary" href="{{ path('admin') }}">Accéder au back-office</a>
+                    {% elseif is_granted('ROLE_MEMBER') %}
+                        <h2 class="h5">Mon espace adhérent</h2>
+                        <p class="text-muted">Vos prêts, vos réservations et vos pénalités.</p>
+                        <a class="btn btn-primary" href="{{ path('member_home') }}">Accéder à mon espace</a>
                     {% elseif app.user %}
                         <h2 class="h5">Bienvenue</h2>
                         <p class="text-muted mb-0">Vous êtes connecté.</p>

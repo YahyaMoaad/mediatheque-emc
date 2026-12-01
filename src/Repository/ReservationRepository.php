@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Edition;
+use App\Entity\Member;
 use App\Entity\Reservation;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -29,5 +30,35 @@ class ReservationRepository extends ServiceEntityRepository
             ->setParameter('edition', $edition)
             ->setParameter('pending', ReservationStatus::Pending->value)
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Active reservations of a member, with their position in the queue of their edition (PENDING only: 1 = next
+     * served). The position is computed (FIFO on createdAt, then id), never stored.
+     *
+     * @return list<array{reservation: Reservation, position: int|null}>
+     */
+    public function findActiveWithPositionFor(Member $member): array
+    {
+        $rows = $this->getEntityManager()->createQuery(
+            'SELECT r, e, s,
+                    (SELECT COUNT(q.id) FROM App\Entity\Reservation q
+                     WHERE q.edition = r.edition AND q.status = :pending
+                       AND (q.createdAt < r.createdAt OR (q.createdAt = r.createdAt AND q.id < r.id))) AS ahead
+             FROM App\Entity\Reservation r
+             JOIN r.edition e
+             JOIN r.pickupSite s
+             WHERE r.member = :member AND r.status IN (:active)
+             ORDER BY r.createdAt ASC, r.id ASC'
+        )
+            ->setParameter('member', $member)
+            ->setParameter('pending', ReservationStatus::Pending->value)
+            ->setParameter('active', array_map(static fn (ReservationStatus $s): string => $s->value, ReservationStatus::active()))
+            ->getResult();
+
+        return array_map(static fn (array $row): array => [
+            'reservation' => $row[0],
+            'position' => ReservationStatus::Pending === $row[0]->getStatus() ? (int) $row['ahead'] + 1 : null,
+        ], $rows);
     }
 }

@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des prêts – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <nav aria-label="Fil d'Ariane" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('member_home') }}">Mon espace</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Historique des prêts</li>
+        </ol>
+    </nav>
+
+    <h1 class="h3 mb-3">Historique des prêts</h1>
+
+    {% if history.total == 0 %}
+        <p class="text-muted">Aucun prêt terminé pour le moment.</p>
+    {% else %}
+        <p class="text-muted">{{ history.total }} prêt{{ history.total > 1 ? 's' }} terminé{{ history.total > 1 ? 's' }}.</p>
+        <div class="table-responsive card shadow-sm">
+            <table class="table align-middle mb-0" id="history">
+                <thead>
+                    <tr><th>Document</th><th>Emprunté le</th><th>Échéance</th><th>Rendu le</th><th>État</th></tr>
+                </thead>
+                <tbody>
+                    {% for loan in history.items %}
+                        {% set late = loan.returnedAt ? loan.daysLate(loan.returnedAt) : 0 %}
+                        <tr>
+                            <td><a href="{{ path('catalogue_edition', {id: loan.copy.edition.id}) }}">{{ loan.copy.edition.title }}</a></td>
+                            <td>{{ loan.loanedAt|date('d/m/Y') }}</td>
+                            <td>{{ loan.dueOn|date('d/m/Y') }}</td>
+                            <td>
+                                {{ loan.returnedAt ? loan.returnedAt|date('d/m/Y') : '—' }}
+                                {% if late > 0 %}<span class="badge text-bg-warning">{{ late }} j de retard</span>{% endif %}
+                            </td>
+                            <td>{{ loan.status.label }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ include('_pagination.html.twig', {page: history.page, pages: history.pages, route: 'member_history'}) }}
+    {% endif %}
+{% endblock %}
