@@ -89,6 +89,8 @@ class CirculationFixtures extends Fixture implements DependentFixtureInterface
 
         $lostCopy = $this->createLostCopy($copies);
         $copies = array_values(array_filter($copies, fn (Copy $c) => $c !== $lostCopy));
+        $newArrivals = $this->createNewArrivals($copies, $lostCopy);
+        $copies = array_values(array_filter($copies, fn (Copy $c) => !\in_array($c, $newArrivals, true)));
 
         foreach ($copies as $copy) {
             $this->createPastLoans($copy);
@@ -134,6 +136,36 @@ class CirculationFixtures extends Fixture implements DependentFixtureInterface
         $this->manager->persist($incident);
 
         return $copy;
+    }
+
+    /**
+     * Recent acquisitions never lent yet (every 20th edition): they feed the « jamais empruntés » statistics.
+     * Chosen without Faker so that the selection does not depend on the random sequence.
+     *
+     * @param list<Copy> $copies
+     *
+     * @return list<Copy> the copies of these editions, kept out of every loan and reservation
+     */
+    private function createNewArrivals(array $copies, Copy $lostCopy): array
+    {
+        $editions = [];
+        foreach ($copies as $copy) {
+            $editions[$copy->getEdition()->getId()] = $copy->getEdition();
+        }
+        ksort($editions);
+        $chosen = [];
+        foreach (array_values($editions) as $i => $edition) {
+            if (0 === $i % 20 && $edition !== $lostCopy->getEdition()) {
+                $chosen[] = $edition;
+            }
+        }
+
+        $arrivals = array_values(array_filter($copies, static fn (Copy $c) => \in_array($c->getEdition(), $chosen, true)));
+        foreach ($arrivals as $i => $copy) {
+            $copy->setAcquiredOn($this->today->modify(sprintf('-%d days', 10 + 7 * $i % 60)));
+        }
+
+        return $arrivals;
     }
 
     /** Non-overlapping returned loans over the last 12 months. */
