@@ -4,7 +4,7 @@ Projet du challenge PFE Education Media Company, **sujet 4** : un outil pour un 
 (Talborjt et Dakhla, Agadir) qui gère le catalogue (œuvres, éditions, exemplaires), les adhérents et leurs formules,
 les prêts, réservations, pénalités et transferts entre sites.
 
-Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Stimulus/Turbo et Bootstrap 5
+Stack : Symfony 7.4, PHP 8.4 (8.2+ dans `composer.json`, mais les dépendances verrouillées exigent 8.4), MySQL 8.4, Doctrine ORM et migrations, Twig + Stimulus/Turbo et Bootstrap 5
 (AssetMapper, sans Node), EasyAdmin 5, PHPUnit.
 
 ## Niveaux
@@ -15,7 +15,7 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
 | 2. Règles métier | ✅ Services transactionnels avec verrous, tests, back-office branché sur les services |
 | 3. Produit (rôles, catalogue public, espace adhérent, statistiques) | ✅ Catalogue public, espace adhérent, statistiques |
 | 4. API Open Library | ✅ Import par ISBN à l'unité (vérifié avant enregistrement) et par lot (back-office et commande) |
-| 5. Docker complet + `INSTALL.md` | ⏳ À faire (seul MySQL tourne dans Docker pour l'instant) |
+| 5. Docker complet + `INSTALL.md` | ✅ `docker compose up -d --build` : application, serveur web et MySQL, données de démonstration automatiques |
 
 ## Ce qui fonctionne
 
@@ -73,6 +73,10 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
   - **appels respectueux** : User-Agent avec nom de l'application et adresse de contact, timeout de 5 s, au moins
     1 s entre deux appels, réponses en cache (7 jours, 1 jour pour un ISBN inconnu). Une panne d'Open Library
     donne un message clair, sans bloquer le reste du lot.
+- **Livraison Docker** (niveau 5) : image FrankenPHP (PHP 8.4 + serveur web), MySQL 8.4. Au démarrage, le conteneur
+  attend MySQL, applique les migrations et charge les données de démonstration **seulement si la base est vide**
+  (un redémarrage ne les écrase jamais). Environnement `prod`, `APP_SECRET` généré s'il n'est pas fourni, ports
+  configurables (`APP_PORT`, `MYSQL_HOST_PORT`). Guide pas à pas : [`INSTALL.md`](INSTALL.md).
 - **Tests** (209) : une règle = un cas accepté et un cas refusé, la file FIFO, l'expiration (horloge figée), un test
   de concurrence (deux connexions MySQL sur le même exemplaire), les actions du back-office, la cohérence des
   données de démonstration et les droits d'accès ; au niveau 3, la recherche du catalogue, l'espace adhérent
@@ -90,15 +94,29 @@ Stack : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM et migrations, Twig + Sti
   (email) quand une réservation est prête, graphiques sur la page de statistiques.
 - **Niveau 4, compléments possibles** : récupérer la langue et le résumé (API Works, appel supplémentaire),
   distinguer les BD (Open Library ne le fait pas), import par lot en tâche de fond pour de très grandes listes.
-- **Niveau 5** : `docker compose up` complet et `INSTALL.md`.
+- **Niveau 5, compléments possibles** : image de production allégée (sans dépendances de développement, données
+  de démonstration chargées par une commande séparée), HTTPS, tâche planifiée pour `app:reservations:expire`.
+
+## Lancer le projet avec Docker (recommandé)
+
+Prérequis : Git et Docker (Docker Desktop + WSL 2 sous Windows). Détails, commandes utiles et dépannage :
+[`INSTALL.md`](INSTALL.md).
+
+```powershell
+git clone https://github.com/YahyaMoaad/mediatheque-emc.git
+cd mediatheque-emc
+docker compose up -d --build        # premier lancement : 3 à 5 min ; puis http://localhost:8080
+```
+
+Tout remettre à zéro (efface la base) : `docker compose down -v` puis `docker compose up -d --build`.
 
 ## Lancer le projet (développement, Windows / PowerShell)
 
-Prérequis : PHP 8.2+ (avec `intl` et `pdo_mysql`), Composer, Docker, Symfony CLI.
+Prérequis : PHP 8.4+ (avec `intl` et `pdo_mysql`), Composer, Docker, Symfony CLI.
 
 ```powershell
 composer install
-docker compose up -d                                   # MySQL 8.4 sur le port 3306
+docker compose up -d database                          # MySQL 8.4 seul, sur le port 3306
 php bin/console doctrine:migrations:migrate -n
 php bin/console doctrine:fixtures:load -n              # environ 20 s
 symfony serve -d                                       # http://127.0.0.1:8000
