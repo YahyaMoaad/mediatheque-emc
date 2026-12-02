@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
+# Shell scripts run in Linux containers: always LF, even on Windows checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf
