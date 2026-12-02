@@ -1,5 +1,27 @@
 
+# Whole application: `docker compose up -d --build` (see INSTALL.md).
+# Development with `symfony serve`: start only MySQL with `docker compose up -d database`.
 services:
+  app:
+    build: .
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      APP_ENV: prod
+      # Empty: generated on first start and kept in the app_share volume (see docker/php/docker-entrypoint.sh).
+      APP_SECRET: ${APP_SECRET:-}
+      APP_PORT: ${APP_PORT:-8080}
+      DEFAULT_URI: http://localhost:${APP_PORT:-8080}
+      DATABASE_URL: mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-!ChangeMe!}@database:3306/${MYSQL_DATABASE:-app}?serverVersion=8.4.0&charset=utf8mb4
+      OPENLIBRARY_APP_NAME: ${OPENLIBRARY_APP_NAME:-MediathequeEMC/1.0}
+      OPENLIBRARY_CONTACT_EMAIL: ${OPENLIBRARY_CONTACT_EMAIL:-contact@example.com}
+    volumes:
+      - app_share:/app/var/share
+    restart: unless-stopped
+
 ###> doctrine/doctrine-bundle ###
   database:
     image: mysql:8.4
@@ -11,16 +33,19 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-!ChangeMeRoot!}
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
       start_period: 60s
     volumes:
       - database_data:/var/lib/mysql:rw
       # Grants the app user rights on app* databases (app, app_test)
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
 ###< doctrine/doctrine-bundle ###
 
 volumes:
+  app_share:
 ###> doctrine/doctrine-bundle ###
   database_data:
 ###< doctrine/doctrine-bundle ###
