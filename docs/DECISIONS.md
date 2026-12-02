@@ -345,3 +345,35 @@ Application de la réponse à la question 5 (Open Library préremplit, le catalo
   quatre auteurs, un ISBN inconnu et des accents décomposés. En environnement de test,
   `framework.http_client.mock_response_factory` remplace **tout** client HTTP : un test ne peut pas appeler
   Internet par erreur.
+
+## 2026-12-02 — Niveau 5 : livraison avec Docker
+
+- **Une commande** : `docker compose up -d --build` construit l'image, démarre MySQL puis l'application. Le
+  service `app` attend que MySQL soit « healthy » (healthcheck porté à 20 essais pour le premier démarrage, plus
+  lent), et son script d'entrée revérifie la connexion (60 essais de 2 s) avant de continuer.
+- **FrankenPHP plutôt que php-fpm + nginx** : un seul conteneur contient PHP 8.4 et le serveur web (Caddy). C'est
+  l'image mise en avant par la documentation Symfony ; elle fournit `install-php-extensions`. Avec php-fpm + nginx, il
+  faudrait deux conteneurs, une configuration nginx et un volume partagé pour `public/` : plus de pièces, sans gain
+  pour une démonstration. HTTP simple sur le port 80 du conteneur (`auto_https off`), publié sur `APP_PORT` (8080 par
+  défaut, pour éviter les conflits avec un serveur web local sur 80 ou `symfony serve` sur 8000).
+- **Environnement `prod` pour servir l'application** : pas de barre de debug ni de messages d'erreur détaillés,
+  conteneur et assets compilés (`asset-map:compile` à la construction), journaux JSON sur la sortie d'erreur
+  (`docker compose logs app`). Mais **les dépendances de développement sont installées dans l'image** : les
+  fixtures (DoctrineFixturesBundle, Faker) et PHPUnit doivent pouvoir tourner dans le conteneur. Les fixtures sont
+  chargées avec le noyau `dev` sans debug (`--env=dev --no-debug`) : le bundle reste réservé à dev/test dans
+  `config/bundles.php`. Compromis assumé : l'image est plus lourde qu'une vraie image de production, ce qui est
+  acceptable pour une démonstration.
+- **Données de démonstration seulement sur une base vide** : `docker/php/db-has-data.php` compte les lignes de
+  `app_user`. Comme `doctrine:fixtures:load` vide les tables, une erreur de cette vérification arrête le démarrage
+  au lieu de charger : un redémarrage ne peut jamais effacer des données.
+- **APP_SECRET** : jamais commité. Si la variable `APP_SECRET` n'est pas fournie, le script d'entrée en génère une
+  (`random_bytes`) au premier démarrage et la garde dans le volume `app_share` (`var/share/app_secret`). Les
+  sessions survivent donc aux redémarrages ; `docker compose down -v` la régénère.
+- **Workflow de développement conservé** : `compose.override.yaml` publie toujours MySQL sur `MYSQL_HOST_PORT`
+  (3306) ; pour `symfony serve`, on ne démarre que `docker compose up -d database`. Les deux modes partagent le
+  volume MySQL : `down -v` efface aussi la base de développement (signalé dans `INSTALL.md`).
+- **Tests dans le conteneur** : le conteneur exporte `APP_ENV=prod`, que `KernelTestCase` lit dans `$_ENV` avant
+  `$_SERVER`. `phpunit.dist.xml` force donc aussi `<env name="APP_ENV" value="test">`.
+- **Fins de ligne** : `.gitattributes` force LF pour `*.sh` et `Dockerfile`, et l'image retire les `\r` du script
+  d'entrée par sécurité (copie obtenue sans Git, éditeur Windows).
+- **Fuseau horaire** : `Africa/Casablanca` dans la configuration PHP du conteneur, comme les dates d'échéance.
