@@ -1,0 +1,11 @@
+{
+	frankenphp
+	# Plain HTTP inside Docker: no automatic HTTPS certificate for a local demo.
+	auto_https off
+}
+
+:80 {
+	root * /app/public
+	encode zstd br gzip
+	php_server
+}
