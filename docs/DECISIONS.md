@@ -376,4 +376,5 @@ Application de la réponse à la question 5 (Open Library préremplit, le catalo
   `$_SERVER`. `phpunit.dist.xml` force donc aussi `<env name="APP_ENV" value="test">`.
 - **Fins de ligne** : `.gitattributes` force LF pour `*.sh` et `Dockerfile`, et l'image retire les `\r` du script
   d'entrée par sécurité (copie obtenue sans Git, éditeur Windows).
-- **Fuseau horaire** : `Africa/Casablanca` dans la configuration PHP du conteneur, comme les dates d'échéance.
+- **Fuseau horaire** : `Africa/Casablanca` dans la configuration PHP du conteneur (sinon UTC par défaut) : les dates
+  de prêt, d'échéance et de retard sont calculées à l'heure des médiathèques.
