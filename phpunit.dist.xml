@@ -16,6 +16,8 @@
         <!-- loading the demo fixtures (~5 000 rows) with Doctrine debug logging needs more than 128M -->
         <ini name="memory_limit" value="512M" />
         <server name="APP_ENV" value="test" force="true" />
+        <!-- also $_ENV: the Docker container exports APP_ENV=prod, which KernelTestCase reads first -->
+        <env name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 
